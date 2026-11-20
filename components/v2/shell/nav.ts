@@ -15,6 +15,8 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 
+import { FEATURES } from '@/lib/v2/features'
+
 export interface NavTab {
   key: 'home' | 'calendar' | 'learn' | 'you' | 'manage'
   label: string
@@ -60,7 +62,7 @@ export interface QuickAction {
 }
 
 // Figma: Quick actions sheet (99:1699). Only actions that exist today are listed.
-export const QUICK_ACTIONS: QuickAction[] = [
+const ALL_QUICK_ACTIONS: QuickAction[] = [
   {
     label: 'Scan a Checkpoint',
     description: 'Scan a QR code at the check stations.',
@@ -125,3 +127,6 @@ export const QUICK_ACTIONS: QuickAction[] = [
     tone: 'bg-gl-manage/[0.32] text-gl-manage',
   },
 ]
+
+// Hidden features (lib/v2/features.ts) keep their pages but drop out of the sheet
+export const QUICK_ACTIONS = ALL_QUICK_ACTIONS.filter(a => FEATURES.checkpoints || a.href !== '/scan')

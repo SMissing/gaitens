@@ -28,6 +28,7 @@ import { VenueStickers } from '@/components/v2/home/HomeHeader'
 import { Column, Columns } from '@/components/v2/ui/Columns'
 import { getApprovals } from '@/lib/v2/approvals-data'
 import { canApproveTimeOff } from '@/lib/v2/time-off-approver'
+import { FEATURES } from '@/lib/v2/features'
 import { ApprovalsList, ApprovalsTabs } from '@/components/v2/manage/ApprovalsPanel'
 import { StaffDirectory, type StaffRow } from '@/components/v2/manage/StaffDirectory'
 
@@ -194,7 +195,10 @@ export default async function ManagePage({ searchParams }: { searchParams: { tab
                   tone: 'bg-gl-amber/[0.16] text-gl-amber',
                   value: fixes.length ? `${fixes.length} open` : null,
                 },
-                { href: '/manager/checkpoints', label: 'Checkpoints', icon: <QrCode />, tone: 'bg-gl-manage/[0.2] text-[#B58CFF]' },
+                // Hidden for now (lib/v2/features.ts); the page still works at /manager/checkpoints
+                ...(FEATURES.checkpoints
+                  ? [{ href: '/manager/checkpoints', label: 'Checkpoints', icon: <QrCode />, tone: 'bg-gl-manage/[0.2] text-[#B58CFF]' }]
+                  : []),
                 { href: '/manage/maintenance-jobs', label: 'Weekly jobs', icon: <ListChecks />, tone: 'bg-gl-green/[0.16] text-gl-green' },
                 { href: '/manage/maintenance-log', label: 'Maintenance log', icon: <ClipboardList />, tone: 'bg-gl-raised text-gl-muted' },
                 {
