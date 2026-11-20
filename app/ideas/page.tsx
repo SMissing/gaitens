@@ -15,21 +15,14 @@ export default async function IdeasPage() {
     .order('createdAt', { ascending: false })
 
   const rows = (data ?? []) as (IdeaRow & { votes: { vote: number; userId: string }[] | null })[]
-  const authorIds = Array.from(new Set(rows.map(r => r.userId)))
-  const { data: authors } = authorIds.length && (user.role === 'manager' || user.role === 'admin')
-    ? await supabase.from('users').select('id, name').in('id', authorIds)
-    : { data: [] as { id: string; name: string }[] }
-  const nameById = new Map((authors ?? []).map(a => [a.id, a.name]))
-
-  // Ideas are anonymous to staff, as in V1: no author name or id reaches their browser.
-  // Managers and admins see who suggested what.
-  const isManager = user.role === 'manager' || user.role === 'admin'
+  // Ideas are anonymous to everyone, managers included: no author name or id reaches anyone's
+  // browser. Your own ideas just say "You".
   const ideas: IdeaRow[] = rows.map(({ votes, ...idea }) => ({
     ...idea,
-    userId: isManager || idea.userId === user.id ? idea.userId : '',
+    userId: idea.userId === user.id ? idea.userId : '',
     voteTotal: (votes ?? []).reduce((sum, v) => sum + (v.vote || 0), 0),
     userVote: ((votes ?? []).find(v => v.userId === user.id)?.vote ?? null) as 1 | -1 | null,
-    authorName: isManager ? (nameById.get(idea.userId) ?? null) : idea.userId === user.id ? 'You' : null,
+    authorName: idea.userId === user.id ? 'You' : null,
   }))
 
   return (

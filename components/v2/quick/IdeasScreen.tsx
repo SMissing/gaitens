@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { ThumbsUp } from 'lucide-react'
+import { ThumbsDown, ThumbsUp } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Sheet } from '@/components/v2/ui/Sheet'
 import { Surface } from '@/components/v2/ui/primitives'
@@ -25,27 +25,29 @@ const VENUE_OPTIONS: Idea['venue'][] = ['All', 'Garrison', 'Spirits', 'Bassment'
 
 function IdeaCard({ idea }: { idea: IdeaRow }) {
   const router = useRouter()
-  const [voted, setVoted] = useState(idea.userVote === 1)
+  const [myVote, setMyVote] = useState<1 | -1 | null>(idea.userVote)
   const [total, setTotal] = useState(idea.voteTotal)
   const [busy, setBusy] = useState(false)
   const [expanded, setExpanded] = useState(false)
 
-  async function toggle() {
+  /** Tap thumbs up or down; tapping the one you already chose takes your vote back. */
+  async function vote(dir: 1 | -1) {
     if (busy) return
-    const next = !voted
-    // Optimistic: an up-vote adds 1; replacing a down-vote adds 2
-    const delta = next ? (idea.userVote === -1 && !voted ? 2 : 1) : -1
-    setVoted(next)
+    const prev = myVote
+    const next = prev === dir ? null : dir
+    // Optimistic: the total moves by the difference between the new and old vote
+    const delta = (next ?? 0) - (prev ?? 0)
+    setMyVote(next)
     setTotal(t => t + delta)
     setBusy(true)
     const res = await fetch(`/api/ideas/${idea.id}/votes`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ vote: next ? 'up' : 'remove' }),
+      body: JSON.stringify({ vote: next === 1 ? 'up' : next === -1 ? 'down' : 'remove' }),
     }).catch(() => null)
     setBusy(false)
     if (!res?.ok) {
-      setVoted(!next)
+      setMyVote(prev)
       setTotal(t => t - delta)
       return
     }
@@ -55,19 +57,37 @@ function IdeaCard({ idea }: { idea: IdeaRow }) {
   const pill = STATUS_PILL[idea.status]
   return (
     <Surface className="flex items-start gap-3.5 p-3">
-      <button
-        type="button"
-        onClick={toggle}
-        aria-pressed={voted}
-        aria-label={voted ? 'Remove your vote' : 'Vote for this'}
-        className={cn(
-          'flex size-[52px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl transition-colors',
-          voted ? 'bg-gl-fg text-gl-ink' : 'bg-gl-raised text-gl-fg hover:bg-white/15'
-        )}
-      >
-        <ThumbsUp className="size-4" strokeWidth={2.4} />
-        <span className="text-[13px] font-bold leading-none">{total}</span>
-      </button>
+      <span className="flex shrink-0 flex-col gap-1.5">
+        <button
+          type="button"
+          onClick={() => vote(1)}
+          aria-pressed={myVote === 1}
+          aria-label={myVote === 1 ? 'Remove your up vote' : 'Vote this up'}
+          className={cn(
+            'flex size-[52px] flex-col items-center justify-center gap-0.5 rounded-xl transition-colors',
+            myVote === 1
+              ? 'bg-gl-green/[0.16] text-gl-green ring-1 ring-inset ring-gl-green/50'
+              : 'bg-gl-raised text-gl-fg hover:bg-white/15'
+          )}
+        >
+          <ThumbsUp className="size-4" strokeWidth={2.4} />
+          <span className="text-[13px] font-bold leading-none">{total}</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => vote(-1)}
+          aria-pressed={myVote === -1}
+          aria-label={myVote === -1 ? 'Remove your down vote' : 'Vote this down'}
+          className={cn(
+            'flex h-9 w-[52px] items-center justify-center rounded-xl transition-colors',
+            myVote === -1
+              ? 'bg-gl-red/[0.16] text-gl-red ring-1 ring-inset ring-gl-red/50'
+              : 'bg-gl-raised text-gl-muted hover:bg-white/15 hover:text-gl-fg'
+          )}
+        >
+          <ThumbsDown className="size-4" strokeWidth={2.4} />
+        </button>
+      </span>
       <button
         type="button"
         onClick={() => setExpanded(e => !e)}
