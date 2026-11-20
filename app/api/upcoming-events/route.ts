@@ -11,6 +11,8 @@ const upcomingEventSchema = z.object({
   location: z.string().max(200, 'Location is too long').nullish(),
   imageUrl: z.string().nullish(),
   imagePath: z.string().nullish(),
+  /** V2: lets staff RSVP (only for staff events, not working ones) */
+  rsvpEnabled: z.boolean().optional(),
 })
 
 // GET - Fetch upcoming events (all authenticated users)
@@ -107,6 +109,7 @@ export async function POST(request: NextRequest) {
         location: validatedData.location?.trim() || null,
         imageUrl: validatedData.imageUrl || null,
         imagePath: validatedData.imagePath || null,
+        ...(validatedData.rsvpEnabled !== undefined && { rsvpEnabled: validatedData.rsvpEnabled }),
         createdBy: user.id,
       })
       .select()

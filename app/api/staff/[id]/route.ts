@@ -36,7 +36,7 @@ export async function PUT(
     }
 
     const body = await request.json()
-    const { name, staffCode, role, site, active } = body
+    const { name, staffCode, role, site, active, isMaintenance, approvesTimeOff } = body
 
     const updates: Partial<User> = {}
 
@@ -77,6 +77,14 @@ export async function PUT(
       updates.site = 'Maintenance'
     }
     if (active !== undefined) updates.active = active
+    if (typeof isMaintenance === 'boolean') updates.isMaintenance = isMaintenance
+    if (typeof approvesTimeOff === 'boolean') {
+      // Only admins choose who approves time off (scripts/80)
+      if (currentUser.role !== 'admin') {
+        return NextResponse.json({ error: 'Only admins can change who approves time off' }, { status: 403 })
+      }
+      updates.approvesTimeOff = approvesTimeOff
+    }
 
     const { data, error } = await supabase
       .from('users')

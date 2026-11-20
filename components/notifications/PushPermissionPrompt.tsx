@@ -6,15 +6,7 @@ import { useRouter } from 'next/navigation'
 import { Bell, BellOff, RefreshCw } from 'lucide-react'
 import { motion, AnimatePresence } from 'motion/react'
 import { Button } from '@/components/ui/button'
-
-function urlBase64ToUint8Array(base64String: string): Uint8Array {
-  const padding = '='.repeat((4 - (base64String.length % 4)) % 4)
-  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/')
-  const rawData = window.atob(base64)
-  const output = new Uint8Array(rawData.length)
-  for (let i = 0; i < rawData.length; ++i) output[i] = rawData.charCodeAt(i)
-  return output
-}
+import { checkSubscribed, subscribeToPush } from '@/lib/push-subscribe'
 
 type GateState = 'checking' | 'clear' | 'prompt' | 'loading' | 'denied' | 'success' | 'add-to-homescreen'
 
@@ -30,39 +22,6 @@ const STARS = [
   { top: '42%', left: '52%', size: 1.5, opacity: 0.12 },
   { top: '25%', left: '63%', size: 1,   opacity: 0.22 },
 ]
-
-async function checkSubscribed(): Promise<boolean> {
-  try {
-    const reg = await navigator.serviceWorker.ready
-    const sub = await reg.pushManager.getSubscription()
-    return !!sub
-  } catch {
-    return false
-  }
-}
-
-async function subscribeToPush(): Promise<boolean> {
-  const vapidKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY
-  if (!vapidKey) return false
-  try {
-    const reg = await navigator.serviceWorker.ready
-    let sub = await reg.pushManager.getSubscription()
-    if (!sub) {
-      sub = await reg.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: urlBase64ToUint8Array(vapidKey) as unknown as BufferSource,
-      })
-    }
-    const res = await fetch('/api/push/subscribe', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ subscription: sub.toJSON() }),
-    })
-    return res.ok
-  } catch {
-    return false
-  }
-}
 
 function GateHeader() {
   const router = useRouter()

@@ -104,6 +104,18 @@
   --rgb-bassment-aurora-dark: 39 143 111;
   --rgb-bassment-night: 18 0 31;
 
+  /* V2 surfaces, text and traffic light (Figma handoff: "The look" / "Traffic light") */
+  --rgb-gl-ink: 10 10 10;
+  --rgb-gl-surface: 22 22 22;
+  --rgb-gl-sheet: 26 26 26;
+  --rgb-gl-raised: 36 36 36;
+  --rgb-gl-fg: 245 245 245;
+  --rgb-gl-muted: 163 163 163;
+  --rgb-gl-subtle: 107 107 107;
+  --rgb-gl-green: 58 221 137;
+  --rgb-gl-amber: 255 181 71;
+  --rgb-gl-red: 255 90 90;
+
   /* Older code reads var(--color-*) directly */
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -235,7 +247,7 @@
   }
   
   /* Dark grainy background with neon flashes - no image background */
-  body::before {
+  body:not(.v2-page)::before {
     content: '';
     position: fixed;
     top: 0;
@@ -251,7 +263,7 @@
     animation: pulse-glow 8s ease-in-out infinite;
   }
   
-  body::after {
+  body:not(.v2-page)::after {
     content: '';
     position: fixed;
     top: 0;
@@ -309,6 +321,15 @@
 @layer utilities {
   .text-balance {
     text-wrap: balance;
+  }
+
+  /* V2 screen titles: hard drop shadow in the tab accent (set --title-shadow per tab) */
+  .title-shadow {
+    text-shadow: 3px 3px 0 var(--title-shadow, rgb(var(--rgb-spirits-magenta)));
+  }
+
+  .title-shadow-lg {
+    text-shadow: 4px 4px 0 var(--title-shadow, rgb(var(--rgb-spirits-magenta)));
   }
   
   /* Safe area padding for mobile devices */
@@ -370,7 +391,7 @@
 
   /* Larger tap targets for mobile */
   @media (max-width: 640px) {
-    button, a, [role="button"] {
+    body:not(.v2-page) :is(button, a, [role="button"]) {
       min-height: 44px;
       min-width: 44px;
     }
@@ -505,6 +526,16 @@
 
 .handbook-font :where(button, input, textarea, select) {
   font-family: inherit;
+}
+
+/* V2 pages: flat background and Geist body text (legacy pages keep their own look until reworked) */
+body.v2-page {
+  /* html already owns the page scrollbar; a second reserved gutter on body showed as an empty strip on the right */
+  overflow: visible;
+  scrollbar-gutter: auto;
+  background-color: rgb(var(--rgb-gl-ink));
+  color: rgb(var(--rgb-gl-fg));
+  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
 }
 
 /* Custom scrollbar for dark theme */

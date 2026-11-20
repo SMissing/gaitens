@@ -1,23 +1,12 @@
+import { redirect } from 'next/navigation'
 import { requireAuth } from '@/lib/auth'
-import DashboardContent from '@/components/layout/DashboardContent'
-import { PageHeader } from '@/components/layout/PageHeader'
-import { MaintenanceDashboard } from '@/components/maintenance/MaintenanceDashboard'
+import { HomeScreen } from '@/components/v2/home/HomeScreen'
 
 export default async function DashboardPage() {
   const user = await requireAuth()
 
-  return (
-    <div className="min-h-screen bg-background w-full overflow-x-hidden">
-      <PageHeader
-        logo="/logos/gaitens-text-logo.png"
-        logoAlt="Gaitens Leisure Group"
-        showLogout={true}
-      />
-      {user.role === 'maintenance' ? (
-        <MaintenanceDashboard user={user} />
-      ) : (
-        <DashboardContent user={user} />
-      )}
-    </div>
-  )
+  // Maintenance-only accounts work from the maintenance screens (Figma: Maintenance add-on)
+  if (user.role === 'maintenance') redirect('/maintenance')
+
+  return <HomeScreen user={user} />
 }

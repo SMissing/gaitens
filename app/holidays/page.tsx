@@ -1,19 +1,13 @@
 import { requireAuth } from '@/lib/auth'
-import { HolidaysClient } from '@/components/holidays/HolidaysClient'
-import { PageHeader } from '@/components/layout/PageHeader'
-import { Calendar } from 'lucide-react'
+import { CalendarLayout } from '@/components/v2/calendar/CalendarLayout'
+import { TimeOffSummary } from '@/components/v2/calendar/TimeOffSummary'
 
-export default async function HolidaysPage() {
+/** Figma: Calendar · Time off requests (50:174). */
+export default async function HolidaysPage({ searchParams }: { searchParams: { all?: string } }) {
   const user = await requireAuth()
-
   return (
-    <div className="min-h-screen bg-background">
-      <PageHeader 
-        title="Holidays"
-        icon={<Calendar className="h-6 w-6 text-spirits-cyan" />}
-        description="Request time off and manage your holidays"
-      />
-      <HolidaysClient userRole={user.role} />
-    </div>
+    <CalendarLayout>
+      <TimeOffSummary user={user} limit={5} expanded={searchParams.all === '1'} moreHref="/holidays?all=1" lessHref="/holidays" />
+    </CalendarLayout>
   )
 }

@@ -1,87 +1,27 @@
 import { requireAuth } from '@/lib/auth'
-import { createServerClient } from '@/lib/db'
-import { PastEventsList } from '@/components/upcoming-events/UpcomingEventsList'
-import { EventsSubnav } from '@/components/upcoming-events/EventsSubnav'
-import { PageHeader } from '@/components/layout/PageHeader'
-import { History } from 'lucide-react'
+import { getEvents } from '@/lib/v2/events-data'
+import { todayKey } from '@/lib/v2/time-off'
+import { CalendarLayout } from '@/components/v2/calendar/CalendarLayout'
+import { CalendarDesktop } from '@/components/v2/calendar/CalendarDesktop'
+import { EventsList } from '@/components/v2/calendar/EventsList'
+import { AddEventLink, EventFilters } from '@/components/v2/calendar/EventsChrome'
 
-interface Event {
-  id: string
-  title: string
-  description: string | null
-  eventDate: string
-  eventTime: string | null
-  location: string | null
-  imageUrl: string | null
-  imagePath: string | null
-  createdAt: string
-  updatedAt: string
-  createdBy: {
-    id: string
-    name: string
-    site: string | null
-  }
-}
-
-export default async function PastEventsPage() {
+/** Figma: Calendar · Events with the Past chip selected. */
+export default async function PastEventsPage({ searchParams }: { searchParams: { day?: string } }) {
   const user = await requireAuth()
-  const supabase = createServerClient()
-
-  const { data: events } = await supabase
-    .from('upcoming_events')
-    .select(`
-      *,
-      users:createdBy (
-        id,
-        name,
-        site
-      )
-    `)
-    .order('eventDate', { ascending: false })
-    .order('eventTime', { ascending: false, nullsFirst: false })
-
-  const transformedEvents = (events || []).map((event: any) => {
-    const userData = Array.isArray(event.users) ? event.users[0] : event.users
-
-    return {
-      id: event.id,
-      title: event.title,
-      description: event.description,
-      eventDate: event.eventDate,
-      eventTime: event.eventTime,
-      location: event.location,
-      imageUrl: event.imageUrl,
-      imagePath: event.imagePath,
-      createdAt: event.createdAt,
-      updatedAt: event.updatedAt,
-      createdBy: userData
-        ? {
-            id: userData.id,
-            name: userData.name,
-            site: userData.site ?? null,
-          }
-        : { id: '', name: 'Unknown', site: null },
-    }
-  })
+  const events = await getEvents(user, 'past')
+  const isManager = user.role === 'manager' || user.role === 'admin'
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(searchParams.day ?? '') ? searchParams.day! : todayKey()
+  const empty = 'No past events yet.'
 
   return (
-    <div className="min-h-screen bg-background">
-      <PageHeader
-        title="Past Events"
-        icon={<History className="h-6 w-6 text-spirits-magenta" />}
-        description="Events that have already happened"
-        showBack={true}
-        backHref="/dashboard"
-      />
-      <div className="p-4 sm:p-6 lg:p-8 pb-32">
-        <div className="max-w-6xl mx-auto">
-          <EventsSubnav />
-          <PastEventsList
-            initialEvents={transformedEvents as Event[]}
-            isManagerOrAdmin={user.role === 'manager' || user.role === 'admin'}
-          />
-        </div>
-      </div>
-    </div>
+    <CalendarLayout
+      action={isManager && <AddEventLink />}
+      filters={<EventFilters />}
+      subtitle="Events, your shifts and time off, side by side"
+      desktop={<CalendarDesktop user={user} events={events} empty={empty} basePath="/past-events" day={day} />}
+    >
+      <EventsList events={events} empty={empty} />
+    </CalendarLayout>
   )
 }

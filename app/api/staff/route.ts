@@ -97,7 +97,7 @@ export async function POST(request: NextRequest) {
     const supabase = createServerClient()
 
     const body = await request.json()
-    const { name, staffCode, role, site } = body
+    const { name, staffCode, role, site, isMaintenance } = body
 
     if (!name || !staffCode || !role) {
       return NextResponse.json(
@@ -146,6 +146,7 @@ export async function POST(request: NextRequest) {
         role,
         site: resolvedSite,
         active: true,
+        ...(typeof isMaintenance === 'boolean' && { isMaintenance }),
       })
       .select()
       .single()

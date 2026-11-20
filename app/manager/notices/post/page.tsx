@@ -1,25 +1,13 @@
 import { requireManager } from '@/lib/auth'
-import { PostNoticeForm } from '@/components/notices/PostNoticeForm'
-import { PageHeader } from '@/components/layout/PageHeader'
-import { FileText } from 'lucide-react'
+import { ManageFrame } from '@/components/v2/ui/ManageFrame'
+import { NoticeEditor } from '@/components/v2/manage/NoticeEditor'
 
+/** Figma: Manage · New notice (66:843). */
 export default async function PostNoticePage() {
   await requireManager()
-
   return (
-    <div className="min-h-screen bg-background">
-      <PageHeader
-        title="Post Notice"
-        icon={<FileText className="h-6 w-6 text-spirits-yellow" />}
-        description="Share updates with staff — cancel or post from the dock"
-        showBack={true}
-        backHref="/dashboard"
-      />
-      <div className="p-4 sm:p-6 lg:p-8 pb-32">
-        <div className="max-w-5xl mx-auto">
-          <PostNoticeForm />
-        </div>
-      </div>
-    </div>
+    <ManageFrame title="New notice" closeHref="/notices" variant="home">
+      <NoticeEditor />
+    </ManageFrame>
   )
 }

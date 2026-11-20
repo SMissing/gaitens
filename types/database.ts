@@ -14,6 +14,10 @@ export interface User {
   /** Times user accepted Barred List disclaimer (see scripts/55-*.sql). */
   barredDisclaimerAcceptCount?: number
   barredDisclaimerLastAcceptedAt?: string | null
+  /** V2: on the maintenance team as well as their normal role (scripts/78). */
+  isMaintenance?: boolean
+  /** V2: approves and declines time off (scripts/80). Other managers only see requests. */
+  approvesTimeOff?: boolean
 }
 
 export type BarDurationUnit = 'days' | 'weeks' | 'months' | 'years' | 'life'
@@ -211,9 +215,32 @@ export interface UpcomingEvent {
   location: string | null
   imageUrl: string | null
   imagePath: string | null
+  /** V2: staff can RSVP (scripts/74-create-event-rsvps.sql) */
+  rsvpEnabled?: boolean
   createdBy: string
   createdAt: string
   updatedAt: string
+}
+
+export type EventRsvpStatus = 'going' | 'maybe' | 'not_going'
+
+export interface EventRsvp {
+  id: string
+  eventId: string
+  userId: string
+  status: EventRsvpStatus
+  createdAt: string
+  updatedAt: string
+}
+
+/** V2 public thank-you (scripts/75-create-shoutouts.sql) */
+export interface Shoutout {
+  id: string
+  fromUserId: string
+  toUserId: string
+  reason: string | null
+  message: string
+  createdAt: string
 }
 
 export interface IdeaVote {

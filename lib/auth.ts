@@ -1,3 +1,4 @@
+import { cache } from 'react'
 import { createServerClient } from './db'
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
@@ -122,18 +123,14 @@ export async function createSession(userId: string, role: UserRole): Promise<voi
 }
 
 /**
- * Get current user from session
+ * Load an active user by id. Wrapped in React's per-request cache, so the root layout
+ * and the page (and any server component that calls requireAuth) share one database
+ * query per render instead of each making their own. Outside a render (route handlers)
+ * it simply runs every time.
  */
-export async function getCurrentUser(): Promise<User | null> {
-  const cookieStore = cookies()
-  const userId = cookieStore.get(SESSION_COOKIE_NAME)?.value
-
-  if (!userId) {
-    return null
-  }
-
+const loadActiveUser = cache(async (userId: string): Promise<User | null> => {
   const supabase = createServerClient()
-  
+
   const { data, error } = await supabase
     .from('users')
     .select('*')
@@ -146,6 +143,20 @@ export async function getCurrentUser(): Promise<User | null> {
   }
 
   return data as User
+})
+
+/**
+ * Get current user from session
+ */
+export async function getCurrentUser(): Promise<User | null> {
+  const cookieStore = cookies()
+  const userId = cookieStore.get(SESSION_COOKIE_NAME)?.value
+
+  if (!userId) {
+    return null
+  }
+
+  return loadActiveUser(userId)
 }
 
 /**

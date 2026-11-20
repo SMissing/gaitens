@@ -3,6 +3,7 @@ import { requireManager } from '@/lib/auth'
 import { createServerClient } from '@/lib/db'
 import { trainingCourseAvailableToUser } from '@/lib/brick-breaker-training-quiz'
 import type { UserRole } from '@/types/database'
+import { getCompletions } from '@/lib/v2/training-completions'
 
 export async function GET(_request: NextRequest) {
   try {
@@ -38,18 +39,9 @@ export async function GET(_request: NextRequest) {
     const activeCourses = courses || []
     const staffIds = staff.map((s) => s.id)
 
-    const { data: completions, error: compErr } = await supabase
-      .from('training_completions')
-      .select('userId, courseId, completedAt, expiresAt')
-      .in('userId', staffIds)
-      .gt('expiresAt', new Date().toISOString())
-
-    if (compErr) {
-      console.error('staff-progress completions:', compErr)
-      return NextResponse.json({ error: 'Failed to load completions' }, { status: 500 })
-    }
-
-    const completionsList = completions || []
+    // Completions never lapse (V2), so every finished module stays on the record
+    const staffIdSet = new Set(staffIds)
+    const completionsList = (await getCompletions()).filter(c => staffIdSet.has(c.userId))
     const latestCompletedAt = new Map<string, string>()
 
     for (const c of completionsList) {

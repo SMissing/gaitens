@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getCurrentUser } from '@/lib/auth'
-import { createAdminClient, createServerClient } from '@/lib/db'
+import { createServerClient } from '@/lib/db'
 import webpush from 'web-push'
+import { getCompletions } from '@/lib/v2/training-completions'
 
 if (process.env.VAPID_SUBJECT && process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY) {
   webpush.setVapidDetails(
@@ -61,7 +62,6 @@ async function handler(request: NextRequest) {
     return NextResponse.json({ error: 'VAPID keys not configured' }, { status: 500 })
   }
 
-  const adminSupabase = createAdminClient()
   const supabase = createServerClient()
   const now = new Date().toISOString()
 
@@ -97,16 +97,10 @@ async function handler(request: NextRequest) {
     return NextResponse.json({ message: 'No training courses', sent: 0 })
   }
 
-  // Get all unexpired completions for these users
-  const { data: completions } = await adminSupabase
-    .from('training_completions')
-    .select('userId, courseId')
-    .in('userId', activeUsers.map((u) => u.id))
-    .gt('expiresAt', now)
-
-  const completionSet = new Set(
-    completions?.map((c) => `${c.userId}:${c.courseId}`) ?? [],
-  )
+  // Completions never lapse (V2): only training never finished gets a reminder.
+  // Refreshers are a gentle nudge on Home and Learn, not a push.
+  const completions = await getCompletions()
+  const completionSet = new Set(completions.map((c) => `${c.userId}:${c.courseId}`))
 
   // 4. Send reminders only to users who have ≥1 incomplete required course
   let sent = 0

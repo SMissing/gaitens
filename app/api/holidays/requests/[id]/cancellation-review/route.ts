@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { requireAdmin } from '@/lib/auth'
+import { requireTimeOffApprover } from '@/lib/v2/time-off-approver'
 import { createServerClient } from '@/lib/db'
 import { z } from 'zod'
 
@@ -13,7 +13,8 @@ export async function PUT(
   { params }: { params: { id: string } }
 ) {
   try {
-    await requireAdmin()
+    const approver = await requireTimeOffApprover()
+    if ('response' in approver) return approver.response
     const supabase = createServerClient()
 
     const body = await request.json()

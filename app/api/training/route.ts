@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAuth, requireManager } from '@/lib/auth'
-import { createServerClient, createAdminClient } from '@/lib/db'
+import { createServerClient } from '@/lib/db'
 import type { TrainingCourse } from '@/types/database'
+import { getCompletions, isRefresherDue, latestCompletions } from '@/lib/v2/training-completions'
 
 // GET - Get training modules (filtered by user's site for required ones)
 export async function GET(request: NextRequest) {
@@ -40,29 +41,22 @@ export async function GET(request: NextRequest) {
       )
     }
 
-    // Get user's completions — use admin client to bypass RLS (auth is verified above via requireAuth)
-    const adminSupabase = createAdminClient()
-    const { data: completions } = await adminSupabase
-      .from('training_completions')
-      .select('courseId, completedAt, expiresAt')
-      .eq('userId', user.id)
-      .gt('expiresAt', new Date().toISOString())
-
-    const completedCourseIds = new Set(
-      completions?.map(c => c.courseId) || []
-    )
+    // Completions never lapse (V2): the latest one per module counts, and an old one is only a refresher nudge
+    const latest = latestCompletions(await getCompletions(user.id))
+    const completionFor = (courseId: string) => latest.get(`${user.id}:${courseId}`)
 
     // Mark which courses are required for this user's site
     const coursesWithStatus = courses?.map(course => ({
       ...course,
-      completed: completedCourseIds.has(course.id),
+      completed: Boolean(completionFor(course.id)),
+      refresherDue: isRefresherDue(completionFor(course.id)?.expiresAt),
       required:
         course.requiredScope === 'all'
           ? true
           : course.requiredScope === 'site'
             ? course.site === user.site
             : false,
-      completion: completions?.find(c => c.courseId === course.id),
+      completion: completionFor(course.id),
     }))
 
     return NextResponse.json(coursesWithStatus || [])

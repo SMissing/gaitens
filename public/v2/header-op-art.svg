@@ -1,0 +1,28 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="390" height="260" viewBox="0 0 390 260" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Header op-art" clip-path="url(#clip0_0_103)">
+<circle id="Ellipse" cx="330" cy="40" r="192.5" stroke="white" stroke-opacity="0.045" stroke-width="7"/>
+<circle id="Ellipse_2" cx="330" cy="40" r="178.5" stroke="white" stroke-opacity="0.045" stroke-width="7"/>
+<circle id="Ellipse_3" cx="330" cy="40" r="164.5" stroke="white" stroke-opacity="0.045" stroke-width="7"/>
+<circle id="Ellipse_4" cx="330" cy="40" r="150.5" stroke="white" stroke-opacity="0.045" stroke-width="7"/>
+<circle id="Ellipse_5" cx="330" cy="40" r="136.5" stroke="white" stroke-opacity="0.045" stroke-width="7"/>
+<circle id="Ellipse_6" cx="330" cy="40" r="122.5" stroke="white" stroke-opacity="0.045" stroke-width="7"/>
+<circle id="Ellipse_7" cx="330" cy="40" r="108.5" stroke="white" stroke-opacity="0.045" stroke-width="7"/>
+<circle id="Ellipse_8" cx="330" cy="40" r="94.5" stroke="white" stroke-opacity="0.045" stroke-width="7"/>
+<circle id="Ellipse_9" cx="330" cy="40" r="80.5" stroke="white" stroke-opacity="0.045" stroke-width="7"/>
+<circle id="Ellipse_10" cx="330" cy="40" r="66.5" stroke="white" stroke-opacity="0.045" stroke-width="7"/>
+<circle id="Ellipse_11" cx="330" cy="40" r="52.5" stroke="white" stroke-opacity="0.045" stroke-width="7"/>
+<circle id="Ellipse_12" cx="330" cy="40" r="38.5" stroke="white" stroke-opacity="0.045" stroke-width="7"/>
+<circle id="Ellipse_13" cx="330" cy="40" r="24.5" stroke="white" stroke-opacity="0.045" stroke-width="7"/>
+<circle id="Ellipse_14" cx="330" cy="40" r="10.5" stroke="white" stroke-opacity="0.045" stroke-width="7"/>
+<rect id="Rectangle" width="390" height="260" fill="url(#paint0_linear_0_103)"/>
+</g>
+<defs>
+<linearGradient id="paint0_linear_0_103" x1="195" y1="0" x2="195" y2="260" gradientUnits="userSpaceOnUse">
+<stop offset="0.3" stop-opacity="0"/>
+<stop offset="1" stop-color="#0A0A0A"/>
+</linearGradient>
+<clipPath id="clip0_0_103">
+<rect width="390" height="260" fill="white"/>
+</clipPath>
+</defs>
+</svg>

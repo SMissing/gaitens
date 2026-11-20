@@ -1,0 +1,32 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="1200" height="440" viewBox="0 0 1200 440" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Header op-art" clip-path="url(#clip0_0_113)">
+<circle id="Ellipse" cx="1000" cy="60" r="24.5" stroke="white" stroke-opacity="0.045" stroke-width="7"/>
+<circle id="Ellipse_2" cx="1000" cy="60" r="52.5" stroke="white" stroke-opacity="0.045" stroke-width="7"/>
+<circle id="Ellipse_3" cx="1000" cy="60" r="80.5" stroke="white" stroke-opacity="0.045" stroke-width="7"/>
+<circle id="Ellipse_4" cx="1000" cy="60" r="108.5" stroke="white" stroke-opacity="0.045" stroke-width="7"/>
+<circle id="Ellipse_5" cx="1000" cy="60" r="136.5" stroke="white" stroke-opacity="0.045" stroke-width="7"/>
+<circle id="Ellipse_6" cx="1000" cy="60" r="164.5" stroke="white" stroke-opacity="0.045" stroke-width="7"/>
+<circle id="Ellipse_7" cx="1000" cy="60" r="192.5" stroke="white" stroke-opacity="0.045" stroke-width="7"/>
+<circle id="Ellipse_8" cx="1000" cy="60" r="220.5" stroke="white" stroke-opacity="0.045" stroke-width="7"/>
+<circle id="Ellipse_9" cx="1000" cy="60" r="248.5" stroke="white" stroke-opacity="0.045" stroke-width="7"/>
+<circle id="Ellipse_10" cx="1000" cy="60" r="276.5" stroke="white" stroke-opacity="0.045" stroke-width="7"/>
+<circle id="Ellipse_11" cx="1000" cy="60" r="304.5" stroke="white" stroke-opacity="0.045" stroke-width="7"/>
+<circle id="Ellipse_12" cx="1000" cy="60" r="332.5" stroke="white" stroke-opacity="0.045" stroke-width="7"/>
+<circle id="Ellipse_13" cx="1000" cy="60" r="360.5" stroke="white" stroke-opacity="0.045" stroke-width="7"/>
+<circle id="Ellipse_14" cx="1000" cy="60" r="388.5" stroke="white" stroke-opacity="0.045" stroke-width="7"/>
+<circle id="Ellipse_15" cx="1000" cy="60" r="416.5" stroke="white" stroke-opacity="0.045" stroke-width="7"/>
+<circle id="Ellipse_16" cx="1000" cy="60" r="444.5" stroke="white" stroke-opacity="0.045" stroke-width="7"/>
+<circle id="Ellipse_17" cx="1000" cy="60" r="472.5" stroke="white" stroke-opacity="0.045" stroke-width="7"/>
+<circle id="Ellipse_18" cx="1000" cy="60" r="500.5" stroke="white" stroke-opacity="0.045" stroke-width="7"/>
+<rect id="Rectangle" width="1200" height="440" fill="url(#paint0_linear_0_113)"/>
+</g>
+<defs>
+<linearGradient id="paint0_linear_0_113" x1="600" y1="0" x2="600" y2="440" gradientUnits="userSpaceOnUse">
+<stop offset="0.3" stop-opacity="0"/>
+<stop offset="1" stop-color="#0A0A0A"/>
+</linearGradient>
+<clipPath id="clip0_0_113">
+<rect width="1200" height="440" fill="white"/>
+</clipPath>
+</defs>
+</svg>

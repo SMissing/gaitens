@@ -1,23 +1,13 @@
 import { requireAdmin } from '@/lib/auth'
-import { PageHeader } from '@/components/layout/PageHeader'
-import { BlogPostForm } from '@/components/blog/BlogPostForm'
-import { Newspaper } from 'lucide-react'
+import { ManageFrame } from '@/components/v2/ui/ManageFrame'
+import { BlogEditor } from '@/components/v2/manage/BlogEditor'
 
-export default async function AdminNewBlogPostPage() {
+/** Figma: Manage · New post (75:1169). */
+export default async function NewBlogPostPage() {
   await requireAdmin()
-
   return (
-    <div className="min-h-screen bg-background">
-      <PageHeader
-        title="New blog post"
-        icon={<Newspaper className="h-6 w-6 text-spirits-cyan" />}
-        description="Write a post for the Community blog"
-        showBack={true}
-        backHref="/admin/blog"
-      />
-      <div className="p-4 sm:p-6 lg:p-8 pb-32">
-        <BlogPostForm />
-      </div>
-    </div>
+    <ManageFrame title="New post" closeHref="/admin/blog" variant="home" accent="rgb(var(--rgb-spirits-magenta))">
+      <BlogEditor />
+    </ManageFrame>
   )
 }

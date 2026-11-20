@@ -1,101 +1,82 @@
 import { requireAdmin } from '@/lib/auth'
 import { createServerClient } from '@/lib/db'
-import { PageHeader } from '@/components/layout/PageHeader'
-import { formatDate } from '@/lib/date-utils'
-import { FileWarning } from 'lucide-react'
+import { ROLE_LABEL } from '@/lib/v2/format'
+import { HeaderAtmosphere } from '@/components/v2/ui/HeaderAtmosphere'
+import { SubPageHeader } from '@/components/v2/ui/SubPageHeader'
+import { Avatar, SectionLabel, Surface } from '@/components/v2/ui/primitives'
 
-type BarDisclaimerUserRow = {
-  id: string
-  name: string
-  role: string
-  barredDisclaimerAcceptCount?: number | null
-  barredDisclaimerLastAcceptedAt?: string | null
+function when(iso: string) {
+  const d = new Date(iso)
+  const days = Math.floor((Date.now() - d.getTime()) / 86_400_000)
+  if (days < 1) return `Today ${d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/London' })}`
+  if (days < 2) return 'Yesterday'
+  return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
 }
 
-export default async function AdminBarDiscPage() {
+/** Figma: Manage · Disclaimer log (75:1078). Who agreed to the barred list terms, and when. */
+export default async function DisclaimerLogPage() {
   await requireAdmin()
-
   const supabase = createServerClient()
+  const monthStart = new Date()
+  monthStart.setDate(1)
+  monthStart.setHours(0, 0, 0, 0)
 
-  const { data: rows, error } = await supabase
-    .from('users')
-    .select('id, name, role, barredDisclaimerAcceptCount, barredDisclaimerLastAcceptedAt')
-    .in('role', ['manager', 'admin'])
-    .order('name', { ascending: true })
+  const [{ data: people }, { count: thisMonth }] = await Promise.all([
+    supabase
+      .from('users')
+      .select('id, name, role, site, barredDisclaimerAcceptCount, barredDisclaimerLastAcceptedAt')
+      .in('role', ['manager', 'admin'])
+      .eq('active', true),
+    supabase.from('barred_disclaimer_acceptances').select('id', { count: 'exact', head: true }).gte('acceptedAt', monthStart.toISOString()),
+  ])
 
-  const users = (rows || []) as BarDisclaimerUserRow[]
-
-  if (error) {
-    console.error('Error fetching bar disclaimer stats:', error)
-  }
+  const rows = (people ?? []).sort(
+    (a, b) => (b.barredDisclaimerLastAcceptedAt ?? '').localeCompare(a.barredDisclaimerLastAcceptedAt ?? '')
+  )
 
   return (
-    <div className="min-h-screen bg-background">
-      <PageHeader
-        title="Barred Disclaimers"
-        icon={<FileWarning className="h-6 w-6 text-garrison-pink" />}
-        description="Managers & admins — each time they accepted the Barred List terms before viewing the list"
-        showBack={true}
-        backHref="/dashboard"
-      />
-      <div className="p-4 sm:p-6 lg:p-8 pb-32">
-        <div className="max-w-3xl mx-auto space-y-4">
-          {error && (
-            <div className="p-4 rounded-2xl border border-destructive/40 bg-destructive/10 text-sm text-destructive">
-              Could not load user data. If you recently added tracking columns, run{' '}
-              <code className="text-xs">scripts/55-add-barred-disclaimer-accept-tracking.sql</code>{' '}
-              in Supabase.
-            </div>
-          )}
-
-          <div className="rounded-2xl border border-border/50 overflow-hidden bg-card/40">
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-border/50 bg-muted/30 text-left">
-                    <th className="p-3 sm:p-4 font-semibold text-foreground">Name</th>
-                    <th className="p-3 sm:p-4 font-semibold text-foreground">Role</th>
-                    <th className="p-3 sm:p-4 font-semibold text-foreground text-right">
-                      Acceptances
-                    </th>
-                    <th className="p-3 sm:p-4 font-semibold text-foreground">Last accepted</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {users.length === 0 ? (
-                    <tr>
-                      <td colSpan={4} className="p-8 text-center text-muted-foreground">
-                        No managers or admins found.
-                      </td>
-                    </tr>
-                  ) : (
-                    users.map((u) => {
-                      const count =
-                        typeof u.barredDisclaimerAcceptCount === 'number'
-                          ? u.barredDisclaimerAcceptCount
-                          : 0
-                      const last = u.barredDisclaimerLastAcceptedAt
-                      return (
-                        <tr
-                          key={u.id}
-                          className="border-b border-border/30 last:border-0 hover:bg-muted/20"
-                        >
-                          <td className="p-3 sm:p-4 font-medium text-foreground">{u.name}</td>
-                          <td className="p-3 sm:p-4 capitalize text-muted-foreground">{u.role}</td>
-                          <td className="p-3 sm:p-4 text-right font-semibold tabular-nums text-foreground">
-                            {count}
-                          </td>
-                          <td className="p-3 sm:p-4 text-muted-foreground whitespace-nowrap">
-                            {last ? formatDate(last) : '—'}
-                          </td>
-                        </tr>
-                      )
-                    })
-                  )}
-                </tbody>
-              </table>
-            </div>
+    <div className="relative min-h-dvh overflow-x-clip">
+      <HeaderAtmosphere variant="calendar" />
+      <div className="relative mx-auto w-full max-w-[720px]">
+        <SubPageHeader title="Disclaimer log" backHref="/manage" backLabel="Back to Manage" accent="rgb(var(--rgb-bassment-violet))" compact>
+          <p className="-mt-3 px-5 pb-4 text-[15px] text-gl-muted lg:px-8">Who agreed to the barred list terms, and when.</p>
+        </SubPageHeader>
+        <div className="flex flex-col gap-6 px-4 pb-10 lg:px-8">
+          <div className="grid grid-cols-2 gap-2.5">
+            {[
+              { v: thisMonth ?? 0, l: 'agreements this month' },
+              { v: rows.length, l: 'managers and admins' },
+            ].map(s => (
+              <Surface key={s.l} className="flex flex-col p-4">
+                <span className="font-display text-[32px] font-black leading-9 text-gl-fg">{s.v}</span>
+                <span className="text-xs text-gl-muted">{s.l}</span>
+              </Surface>
+            ))}
           </div>
+          <section>
+            <SectionLabel className="text-gl-you">People</SectionLabel>
+            <Surface>
+              <ul className="divide-y divide-gl-hairline">
+                {rows.map(p => (
+                  <li key={p.id} className="flex items-center gap-3 px-3.5 py-3">
+                    <Avatar name={p.name} className="size-9 text-xs" />
+                    <span className="flex min-w-0 flex-1 flex-col">
+                      <span className="truncate text-[15px] font-semibold text-gl-fg">{p.name}</span>
+                      <span className="truncate text-xs text-gl-muted">{[ROLE_LABEL[p.role], p.site].filter(Boolean).join('  ·  ')}</span>
+                    </span>
+                    <span className="flex shrink-0 flex-col items-end">
+                      <span className="text-sm font-semibold text-gl-fg">
+                        {p.barredDisclaimerAcceptCount ? `${p.barredDisclaimerAcceptCount} times` : 'Never'}
+                      </span>
+                      {p.barredDisclaimerLastAcceptedAt && (
+                        <span className="text-[11px] text-gl-subtle">{when(p.barredDisclaimerLastAcceptedAt)}</span>
+                      )}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </Surface>
+          </section>
         </div>
       </div>
     </div>

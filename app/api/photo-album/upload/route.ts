@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { requireManager } from '@/lib/auth'
+import { requireAuth } from '@/lib/auth'
 import { createAdminClient, createServerClient } from '@/lib/db'
 
-// POST - Upload image for photo album
+// POST - Upload image for photo album. V2: any signed-in staff member can post (Figma: Photos 70:942).
 export async function POST(request: NextRequest) {
   try {
-    const user = await requireManager()
+    const user = await requireAuth()
     // Try to use admin client (bypasses RLS), fallback to regular client
     let supabase
     try {
@@ -17,6 +17,9 @@ export async function POST(request: NextRequest) {
 
     const formData = await request.formData()
     const file = formData.get('file') as File
+    // Optional album name (V2 photo albums). Stored in the existing title column.
+    const albumField = formData.get('album')
+    const album = typeof albumField === 'string' ? albumField.trim().slice(0, 80) || null : null
 
     if (!file) {
       return NextResponse.json(
@@ -44,7 +47,8 @@ export async function POST(request: NextRequest) {
     // Generate unique filename
     const timestamp = Date.now()
     const randomString = Math.random().toString(36).substring(2, 15)
-    const fileExt = file.name.split('.').pop()
+    // Anyone can upload now, so don't trust the filename for the extension
+    const fileExt = (file.type.split('/')[1] ?? 'jpg').replace(/[^a-z0-9]/gi, '').slice(0, 5) || 'jpg'
     const fileName = `photos/${timestamp}-${randomString}.${fileExt}`
 
     // Convert file to buffer
@@ -78,7 +82,7 @@ export async function POST(request: NextRequest) {
       .insert({
         imageUrl: urlData.publicUrl,
         imagePath: fileName,
-        title: null,
+        title: album,
         description: null,
         weekendDate: null,
         uploadedBy: user.id,

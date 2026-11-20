@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { requireAdmin } from '@/lib/auth'
+import { requireTimeOffApprover } from '@/lib/v2/time-off-approver'
 import { createServerClient } from '@/lib/db'
 
 // DELETE - Cancel/remove an approved holiday request (admins only)
@@ -8,7 +8,8 @@ export async function DELETE(
   { params }: { params: { id: string } }
 ) {
   try {
-    await requireAdmin()
+    const approver = await requireTimeOffApprover()
+    if ('response' in approver) return approver.response
     const supabase = createServerClient()
 
     // Get the holiday request to verify it exists

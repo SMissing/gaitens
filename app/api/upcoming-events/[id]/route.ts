@@ -11,6 +11,7 @@ const updateEventSchema = z.object({
   location: z.string().max(200, 'Location is too long').nullish(),
   imageUrl: z.string().nullish(),
   imagePath: z.string().nullish(),
+  rsvpEnabled: z.boolean().optional(),
 })
 
 // PATCH - Update upcoming event (managers and admins only)
@@ -49,6 +50,9 @@ export async function PATCH(
     }
     if (validatedData.imagePath !== undefined) {
       updateData.imagePath = validatedData.imagePath || null
+    }
+    if (validatedData.rsvpEnabled !== undefined) {
+      updateData.rsvpEnabled = validatedData.rsvpEnabled
     }
 
     const { data: event, error } = await supabase

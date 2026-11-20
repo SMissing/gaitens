@@ -2,7 +2,12 @@ import type { Metadata, Viewport } from 'next'
 import Script from 'next/script'
 import { Analytics } from '@vercel/analytics/next'
 import { SpeedInsights } from "@vercel/speed-insights/next"
+import { headers } from 'next/headers'
 import './globals.css'
+import { geist, robotoCondensed } from './fonts'
+import { getCurrentUser } from '@/lib/auth'
+import { isV2Route } from '@/lib/v2/routes'
+import { V2Shell, LegacyOnly } from '@/components/v2/shell/V2Shell'
 import { GlobalDock } from '@/components/layout/GlobalDock'
 import { DockWrapper } from '@/components/layout/DockWrapper'
 import { SessionResumeRefresh } from '@/components/auth/SessionResumeRefresh'
@@ -34,14 +39,22 @@ export const viewport: Viewport = {
   viewportFit: 'cover',
 }
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode
 }) {
+  const v2 = isV2Route(headers().get('x-pathname'))
+  const user = await getCurrentUser()
+  const shellUser = user ? { name: user.name, role: user.role, site: user.site } : null
+
   return (
-    <html lang="en" className="dark" suppressHydrationWarning>
-      <body className="relative">
+    <html
+      lang="en"
+      className={`dark ${geist.variable} ${robotoCondensed.variable}`}
+      suppressHydrationWarning
+    >
+      <body className={v2 ? 'relative v2-page' : 'relative'}>
         <Script
           id="force-dark-mode"
           strategy="beforeInteractive"
@@ -77,27 +90,31 @@ export default function RootLayout({
             `,
           }}
         />
-        {/* Background logo watermark */}
-        <div 
-          className="fixed inset-0 flex items-center justify-center pointer-events-none z-0"
-          style={{
-            opacity: 0.08,
-          }}
-        >
-          <img 
-            src="/logos/gaitens-logo-white.png" 
-            alt="Gaitens Leisure" 
-            className="w-[60vw] max-w-[800px] h-auto"
-          />
-        </div>
-        <div className="relative z-10">
+        <LegacyOnly>
+          {/* Background logo watermark */}
+          <div 
+            className="fixed inset-0 flex items-center justify-center pointer-events-none z-0"
+            style={{
+              opacity: 0.08,
+            }}
+          >
+            <img 
+              src="/logos/gaitens-logo-white.png" 
+              alt="Gaitens Leisure" 
+              className="w-[60vw] max-w-[800px] h-auto"
+            />
+          </div>
           <CalmPortalBackground />
+        </LegacyOnly>
+        <div className="relative z-10">
           <SessionResumeRefresh />
-          {children}
+          <V2Shell user={shellUser}>{children}</V2Shell>
         </div>
-        <DockWrapper>
-          <GlobalDock />
-        </DockWrapper>
+        <LegacyOnly>
+          <DockWrapper>
+            <GlobalDock />
+          </DockWrapper>
+        </LegacyOnly>
         {/* Global Achievement Notifications - Works on all pages */}
         {/* Achievement card-pack animation disabled — to be rebuilt */}
         <Analytics />

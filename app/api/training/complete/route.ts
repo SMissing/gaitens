@@ -33,21 +33,23 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // Calculate expiration date (+4 months from now)
+    // Refresher date (+4 months). V2 never un-completes training; this only sets when a
+    // refresher is suggested. (The live V1 app still reads it as an expiry.)
     const expiresAt = new Date()
     expiresAt.setMonth(expiresAt.getMonth() + 4)
 
-    // Check if already completed (and not expired)
+    // Already done before (any time)? Doing it again is a refresher: move the latest one forward
     const { data: existing } = await supabase
       .from('training_completions')
       .select('id')
       .eq('userId', user.id)
       .eq('courseId', courseId)
-      .gt('expiresAt', new Date().toISOString())
+      .order('completedAt', { ascending: false })
+      .limit(1)
       .maybeSingle()
 
     if (existing) {
-      // Update existing completion
+      // Update the latest completion (a refresher)
       const { data: completion, error } = await supabase
         .from('training_completions')
         .update({

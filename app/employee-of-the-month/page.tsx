@@ -1,100 +1,101 @@
+import { CheckCircle2, GraduationCap, Trophy } from 'lucide-react'
 import { requireAuth } from '@/lib/auth'
 import { createServerClient } from '@/lib/db'
-import { getCurrentVotingMonth, formatVotingMonth } from '@/lib/date-utils'
-import { VotingCard } from '@/components/employee-of-the-month/VotingCard'
-import { WinnerDisplay } from '@/components/employee-of-the-month/WinnerDisplay'
-import { PageHeader } from '@/components/layout/PageHeader'
-import { Award, Trophy, CheckCircle, GraduationCap } from 'lucide-react'
-import { Card, CardContent } from '@/components/ui/card'
+import { formatVotingMonth, getCurrentVotingMonth } from '@/lib/date-utils'
+import { HeaderAtmosphere } from '@/components/v2/ui/HeaderAtmosphere'
+import { SubPageHeader } from '@/components/v2/ui/SubPageHeader'
+import { IconTile, Surface } from '@/components/v2/ui/primitives'
+import { EotmVote, type Nominee } from '@/components/v2/home/EotmVote'
 
+const PICK_LABEL: Record<string, string> = { staff_pick: 'Staff pick', manager_pick: 'Manager pick' }
+
+function votingCloses() {
+  const now = new Date()
+  const last = new Date(now.getFullYear(), now.getMonth() + 1, 0)
+  const daysLeft = last.getDate() - now.getDate()
+  if (daysLeft === 0) return 'voting closes today'
+  if (daysLeft < 7) return `voting closes ${last.toLocaleDateString('en-GB', { weekday: 'long' })}`
+  return `voting closes ${last.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}`
+}
+
+/** Figma: Employee of the Month (62:587). */
 export default async function EmployeeOfTheMonthPage() {
   const user = await requireAuth()
   const supabase = createServerClient()
   const currentMonth = getCurrentVotingMonth()
 
-  // Get current user's vote for this month
-  const { data: currentVote } = await supabase
-    .from('employee_votes')
-    .select(`
-      *,
-      users:nomineeId(id, name, site)
-    `)
-    .eq('voterId', user.id)
-    .eq('month', currentMonth)
-    .single()
+  const [{ data: vote }, { data: staff }, { data: recentWinners }] = await Promise.all([
+    supabase
+      .from('employee_votes')
+      .select('nomineeId, reason')
+      .eq('voterId', user.id)
+      .eq('month', currentMonth)
+      .maybeSingle(),
+    // Same rules as the API: active staff-level accounts, and staff can't vote for themselves
+    supabase.from('users').select('id, name, site').eq('role', 'staff').eq('active', true).order('name'),
+    supabase
+      .from('employee_winners')
+      .select('id, month, type, users(id, name, site)')
+      .order('month', { ascending: false })
+      .limit(4),
+  ])
 
-  // Get current month's winners
-  const { data: winners } = await supabase
-    .from('employee_winners')
-    .select(`
-      *,
-      users(id, name, site)
-    `)
-    .eq('month', currentMonth)
-
-  const staffWinner = winners?.find(w => w.type === 'staff_pick')
-  const managerWinner = winners?.find(w => w.type === 'manager_pick')
-
+  const nominees = ((staff ?? []) as Nominee[]).filter(n => user.role !== 'staff' || n.id !== user.id)
+  const latestMonth = recentWinners?.[0]?.month
+  const winners = (recentWinners ?? []).filter(w => w.month === latestMonth)
+  const monthName = new Date().toLocaleDateString('en-GB', { month: 'long' })
 
   return (
-    <div className="min-h-screen bg-background">
-      <PageHeader
-        title="Employee of the Month"
-        icon={<Award className="h-6 w-6 text-spirits-yellow" />}
-        description={`Voting Period: ${formatVotingMonth(currentMonth)}`}
-      />
-      <div className="p-4 sm:p-6 lg:p-8 pb-32">
-        <div className="max-w-2xl mx-auto space-y-6">
+    <div className="relative min-h-dvh overflow-x-clip">
+      <HeaderAtmosphere />
+      <div className="relative mx-auto w-full max-w-[720px]">
+        <SubPageHeader title="Employee of the Month" backHref="/dashboard" backLabel="Back to Home" compact>
+          <p className="-mt-3 px-5 pb-4 text-[15px] text-gl-muted lg:px-8">{`${monthName}  ·  ${votingCloses()}`}</p>
+        </SubPageHeader>
 
-          {/* Current Winners - Certificate Display */}
-          {(staffWinner || managerWinner) && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {staffWinner && (
-                <WinnerDisplay winner={staffWinner as any} type="staff_pick" />
-              )}
-              {managerWinner && (
-                <WinnerDisplay winner={managerWinner as any} type="manager_pick" />
-              )}
-            </div>
-          )}
+        <div className="flex flex-col gap-4 px-4 pb-10 lg:px-8">
+          {winners.map(w => {
+            const winner = Array.isArray(w.users) ? w.users[0] : w.users
+            if (!winner) return null
+            return (
+              <Surface key={w.id} className="flex items-center gap-3 rounded-2xl p-3">
+                <IconTile className="bg-gl-amber/[0.16] text-gl-amber">
+                  <Trophy />
+                </IconTile>
+                <span className="flex min-w-0 flex-col gap-px">
+                  <span className="truncate text-[15px] font-semibold text-gl-fg">
+                    {`${formatVotingMonth(w.month).split(' ')[0]}: ${winner.name}`}
+                  </span>
+                  <span className="truncate text-[13px] text-gl-muted">
+                    {[PICK_LABEL[w.type], winner.site].filter(Boolean).join('  ·  ')}
+                  </span>
+                </span>
+              </Surface>
+            )
+          })}
 
-          {/* How it works */}
-          <Card className="border" style={{ borderColor: 'var(--spirits-yellow)' }}>
-            <CardContent className="p-5 sm:p-6">
-              <div className="flex items-center gap-2 mb-4">
-                <Trophy className="h-4 w-4 text-spirits-yellow" />
-                <h2 className="text-sm font-semibold uppercase tracking-wide text-spirits-yellow">How it works</h2>
-              </div>
-              <div className="space-y-3">
-                <div className="flex items-start gap-3">
-                  <Trophy className="h-4 w-4 text-spirits-yellow mt-0.5 flex-shrink-0" />
-                  <p className="text-sm text-foreground">
-                    Every month, <span className="font-semibold">2 members of staff</span> are awarded Employee of the Month and receive <span className="font-semibold">£100 each</span>.
-                  </p>
-                </div>
-                <div className="flex items-start gap-3">
-                  <CheckCircle className="h-4 w-4 text-green-500 mt-0.5 flex-shrink-0" />
-                  <p className="text-sm text-foreground">
-                    To be eligible to win, you must have <span className="font-semibold">voted for someone</span> this month.
-                  </p>
-                </div>
-                <div className="flex items-start gap-3">
-                  <GraduationCap className="h-4 w-4 text-spirits-cyan mt-0.5 flex-shrink-0" />
-                  <p className="text-sm text-foreground">
-                    You must also have completed at least <span className="font-semibold">70% of your training</span> on the Gaitens portal.
-                  </p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+          <Surface className="flex flex-col gap-2.5 p-4">
+            <p className="flex items-start gap-2.5 text-sm text-gl-muted">
+              <Trophy className="mt-0.5 size-4 shrink-0 text-gl-yellow" />
+              <span>
+                Two staff win each month and get <span className="font-semibold text-gl-fg">£100 each</span>.
+              </span>
+            </p>
+            <p className="flex items-start gap-2.5 text-sm text-gl-muted">
+              <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-gl-green" />
+              <span>
+                To be eligible to win, <span className="font-semibold text-gl-fg">vote for someone</span> this month.
+              </span>
+            </p>
+            <p className="flex items-start gap-2.5 text-sm text-gl-muted">
+              <GraduationCap className="mt-0.5 size-4 shrink-0 text-gl-learn" />
+              <span>
+                You also need at least <span className="font-semibold text-gl-fg">70% of your training</span> done.
+              </span>
+            </p>
+          </Surface>
 
-          {/* Voting */}
-          <VotingCard
-            userRole={user.role}
-            currentVote={currentVote || null}
-            currentUserId={user.id}
-          />
-
+          <EotmVote nominees={nominees} currentVote={vote ?? null} />
         </div>
       </div>
     </div>

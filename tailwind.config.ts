@@ -8,7 +8,35 @@ const config: Config = {
   ],
   theme: {
     extend: {
+      fontFamily: {
+        // V2 type (Figma: Concept · Gaitens 2.0)
+        sans: ['var(--font-geist-sans)', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        display: ['var(--font-roboto-condensed)', 'Arial Narrow', 'sans-serif'],
+      },
       colors: {
+        // V2 palette (Figma handoff: "The look"). Prefix gl- keeps it apart from the legacy tokens.
+        gl: {
+          ink: 'rgb(var(--rgb-gl-ink) / <alpha-value>)',
+          surface: 'rgb(var(--rgb-gl-surface) / <alpha-value>)',
+          sheet: 'rgb(var(--rgb-gl-sheet) / <alpha-value>)',
+          raised: 'rgb(var(--rgb-gl-raised) / <alpha-value>)',
+          fg: 'rgb(var(--rgb-gl-fg) / <alpha-value>)',
+          muted: 'rgb(var(--rgb-gl-muted) / <alpha-value>)',
+          subtle: 'rgb(var(--rgb-gl-subtle) / <alpha-value>)',
+          hairline: 'rgb(255 255 255 / 0.08)',
+          yellow: 'rgb(var(--rgb-gaitens-yellow) / <alpha-value>)',
+          // Tab accents
+          home: 'rgb(var(--rgb-spirits-magenta) / <alpha-value>)',
+          calendar: 'rgb(var(--rgb-bassment-orchid) / <alpha-value>)',
+          learn: 'rgb(var(--rgb-spirits-cyan) / <alpha-value>)',
+          you: 'rgb(var(--rgb-garrison-pink) / <alpha-value>)',
+          manage: 'rgb(var(--rgb-bassment-violet) / <alpha-value>)',
+          // Traffic light (maps to holiday_calendar status green / yellow / red)
+          green: 'rgb(var(--rgb-gl-green) / <alpha-value>)',
+          amber: 'rgb(var(--rgb-gl-amber) / <alpha-value>)',
+          red: 'rgb(var(--rgb-gl-red) / <alpha-value>)',
+        },
+
         // Design system colours: RGB channels from globals.css so opacity modifiers work (bg-card/50)
         background: 'rgb(var(--rgb-background) / <alpha-value>)',
         foreground: 'rgb(var(--rgb-foreground) / <alpha-value>)',
