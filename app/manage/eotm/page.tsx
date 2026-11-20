@@ -4,6 +4,8 @@ import { createServerClient } from '@/lib/db'
 import { formatVotingMonth, getCurrentVotingMonth } from '@/lib/date-utils'
 import { cn } from '@/lib/utils'
 import { ManageFrame } from '@/components/v2/ui/ManageFrame'
+import { Avatar, SectionLabel, Surface } from '@/components/v2/ui/primitives'
+import { ROLE_LABEL } from '@/lib/v2/format'
 import { EotmPicker, type Tally } from '@/components/v2/manage/EotmPicker'
 
 function previousMonth(month: string) {
@@ -21,7 +23,11 @@ export default async function EotmAdminPage({ searchParams }: { searchParams: { 
   const supabase = createServerClient()
 
   const [{ data: votes }, { data: staff }, { data: winners }] = await Promise.all([
-    supabase.from('employee_votes').select('nomineeId, reason, voters:voterId(role)').eq('month', month),
+    supabase
+      .from('employee_votes')
+      .select('id, nomineeId, reason, createdAt, voters:voterId(name, role), nominee:nomineeId(name)')
+      .eq('month', month)
+      .order('createdAt', { ascending: false }),
     supabase.from('users').select('id, name, site').eq('role', 'staff'),
     supabase.from('employee_winners').select('userId, type').eq('month', month),
   ])
@@ -42,6 +48,14 @@ export default async function EotmAdminPage({ searchParams }: { searchParams: { 
     }
     return Array.from(map.values()).sort((a, b) => b.votes - a.votes).slice(0, 5)
   }
+
+  // Every vote, as V1's admin view showed: who voted, for whom, and why
+  const one = <T,>(v: T | T[] | null) => (Array.isArray(v) ? v[0] : v) ?? null
+  const allVotes = (votes ?? []).map(v => {
+    const voter = one(v.voters as { name: string; role: string } | { name: string; role: string }[] | null)
+    const nominee = one(v.nominee as { name: string } | { name: string }[] | null)
+    return { id: v.id as string, voter: voter?.name ?? 'Someone', voterRole: voter?.role ?? 'staff', nominee: nominee?.name ?? 'Unknown', reason: v.reason as string | null, createdAt: v.createdAt as string }
+  })
 
   const months = [
     { key: current, label: formatVotingMonth(current) },
@@ -72,6 +86,36 @@ export default async function EotmAdminPage({ searchParams }: { searchParams: { 
             manager: winners?.find(w => w.type === 'manager_pick')?.userId ?? null,
           }}
         />
+
+        <section>
+          <SectionLabel className="text-gl-you" aside={String(allVotes.length)}>
+            All votes
+          </SectionLabel>
+          {allVotes.length === 0 ? (
+            <Surface className="px-4 py-5 text-[15px] text-gl-muted">No votes yet this month.</Surface>
+          ) : (
+            <Surface>
+              <ul className="divide-y divide-gl-hairline">
+                {allVotes.map(v => (
+                  <li key={v.id} className="flex gap-3 px-3.5 py-3">
+                    <Avatar name={v.voter} className="size-9 text-xs" />
+                    <span className="flex min-w-0 flex-1 flex-col gap-1">
+                      <span className="text-[15px] text-gl-fg">
+                        <span className="font-semibold">{v.voter}</span>
+                        <span className="text-gl-muted"> voted for </span>
+                        <span className="font-semibold">{v.nominee}</span>
+                      </span>
+                      {v.reason && <span className="text-[14px] leading-5 text-gl-fg/85">&ldquo;{v.reason}&rdquo;</span>}
+                      <span className="text-xs text-gl-subtle">
+                        {`${ROLE_LABEL[v.voterRole] ?? v.voterRole}  ·  ${new Date(v.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`}
+                      </span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </Surface>
+          )}
+        </section>
       </div>
     </ManageFrame>
   )

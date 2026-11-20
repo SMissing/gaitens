@@ -27,7 +27,7 @@ export default async function EmployeeOfTheMonthPage() {
   const [{ data: vote }, { data: staff }, { data: recentWinners }] = await Promise.all([
     supabase
       .from('employee_votes')
-      .select('nomineeId, reason')
+      .select('nomineeId, reason, nominee:nomineeId(name)')
       .eq('voterId', user.id)
       .eq('month', currentMonth)
       .maybeSingle(),
@@ -95,7 +95,19 @@ export default async function EmployeeOfTheMonthPage() {
             </p>
           </Surface>
 
-          <EotmVote nominees={nominees} currentVote={vote ?? null} />
+          <EotmVote
+            nominees={nominees}
+            currentVote={
+              vote
+                ? {
+                    nomineeId: vote.nomineeId,
+                    reason: vote.reason,
+                    // Their name even if they've since left the list (account turned off, role changed)
+                    nomineeName: (Array.isArray(vote.nominee) ? vote.nominee[0] : (vote.nominee as { name: string } | null))?.name ?? null,
+                  }
+                : null
+            }
+          />
         </div>
       </div>
     </div>
