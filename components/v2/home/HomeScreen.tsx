@@ -15,6 +15,8 @@ import { FirstLoginOnboarding } from '@/components/layout/FirstLoginOnboarding'
 import { StayInTheLoop } from '@/components/v2/notifications/StayInTheLoop'
 import { getTeamMeetings, type TeamMeeting } from '@/lib/v2/meetings-data'
 import { meetingWhen } from '@/components/v2/manage/MeetingDateTile'
+import { getEotmSpotlight } from '@/lib/v2/eotm-data'
+import { EotmSpotlight } from './EotmSpotlight'
 
 function votingCloses(now: Date) {
   const last = new Date(now.getFullYear(), now.getMonth() + 1, 0)
@@ -88,12 +90,13 @@ function needsYouItems(data: HomeData, meetings: TeamMeeting[]): NeedsYouItem[] 
  */
 export async function HomeScreen({ user }: { user: User }) {
   const now = new Date()
-  const [data, meetings] = await Promise.all([
+  const [data, meetings, eotm] = await Promise.all([
     getHomeData(user),
     // Team meetings this person is invited to in the next week
     getTeamMeetings({ forUser: user.id, from: now.toISOString() }).then(list =>
       list.filter(m => Date.parse(m.startsAt) < now.getTime() + 7 * 86_400_000).sort((a, b) => a.startsAt.localeCompare(b.startsAt)),
     ),
+    getEotmSpotlight(),
   ])
   // Figma: Home · maintenance on (125:1440). Only for people on the maintenance team.
   const maintenance = isMaintenanceTeam(user) ? await Promise.all([getMyShifts(user, 1), getTodaysJobs()]) : null
@@ -145,6 +148,12 @@ export async function HomeScreen({ user }: { user: User }) {
               </section>
             )}
           </div>
+          {/* Last month's winners close out the page; full width under the three columns on desktop */}
+          {eotm && (
+            <div className="order-last lg:col-span-3 lg:mx-auto lg:mt-[22px] lg:w-full lg:max-w-[600px]">
+              <EotmSpotlight spotlight={eotm} />
+            </div>
+          )}
         </div>
       </div>
       {/* Carried over from the V1 dashboard until they get V2 designs */}
