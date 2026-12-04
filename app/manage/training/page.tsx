@@ -112,7 +112,7 @@ export default async function TeamTrainingPage({ searchParams }: { searchParams:
                       <li key={p.id} className="flex items-center gap-3 px-3.5 py-3">
                         <Avatar name={p.name} className="size-9 text-xs" />
                         <span className="flex min-w-0 flex-1 flex-col">
-                          <span className="truncate text-[15px] font-semibold text-gl-fg">{p.name}</span>
+                          <Link href={`/manage/training/staff/${p.id}`} className="truncate text-[15px] font-semibold text-gl-fg hover:underline">{p.name}</Link>
                           <span className="truncate text-xs text-gl-muted">{p.site ?? 'No venue'}</span>
                         </span>
                         <NudgeButton userId={p.id} courseId={selected.id} />
@@ -135,7 +135,7 @@ export default async function TeamTrainingPage({ searchParams }: { searchParams:
                     <li key={p.id} className="flex items-center gap-3 px-3.5 py-3">
                       <Avatar name={p.name} className="size-9 text-xs" />
                       <span className="flex min-w-0 flex-1 flex-col">
-                        <span className="truncate text-[15px] font-semibold text-gl-fg">{p.name}</span>
+                        <Link href={`/manage/training/staff/${p.id}`} className="truncate text-[15px] font-semibold text-gl-fg hover:underline">{p.name}</Link>
                         <span className="truncate text-xs text-gl-muted">
                           {`${p.site ?? 'No venue'}  ·  done ${new Date(p.completedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}`}
                         </span>
@@ -150,9 +150,14 @@ export default async function TeamTrainingPage({ searchParams }: { searchParams:
             </section>
           )}
 
-          <Link href="/manage/training-content" className="rounded-[14px] bg-gl-raised px-4 py-[13px] text-center text-[15px] font-semibold text-gl-fg hover:bg-white/15">
-            Edit training content
-          </Link>
+          <div className="grid gap-2.5 sm:grid-cols-2">
+            <Link href="/manage/training/staff" className="rounded-[14px] bg-gl-fg px-4 py-[13px] text-center text-[15px] font-semibold text-gl-ink hover:bg-white/90">
+              Staff training records
+            </Link>
+            <Link href="/manage/training-content" className="rounded-[14px] bg-gl-raised px-4 py-[13px] text-center text-[15px] font-semibold text-gl-fg hover:bg-white/15">
+              Edit training content
+            </Link>
+          </div>
         </div>
       </div>
     </div>

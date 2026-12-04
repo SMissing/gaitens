@@ -6,6 +6,10 @@ const isStaticExport = process.env.GITHUB_PAGES_BUILD === 'true'
 
 const nextConfig = {
   reactStrictMode: true,
+  experimental: {
+    // Training record PDFs: react-pdf breaks when webpack bundles it on the server (Next 14)
+    serverComponentsExternalPackages: ['@react-pdf/renderer'],
+  },
   ...(isStaticExport && {
     output: 'export',
     trailingSlash: true,
