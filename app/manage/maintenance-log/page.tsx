@@ -9,6 +9,7 @@ import type { MaintenanceShift } from '@/types/database'
 import { HeaderAtmosphere } from '@/components/v2/ui/HeaderAtmosphere'
 import { SubPageHeader } from '@/components/v2/ui/SubPageHeader'
 import { ShiftLog } from '@/components/v2/maintenance/ShiftLog'
+import { ReportSheet } from '@/components/v2/maintenance/ReportSheet'
 import { Avatar, SectionLabel, Surface } from '@/components/v2/ui/primitives'
 
 const KEY = /^\d{4}-\d{2}-\d{2}$/
@@ -130,6 +131,8 @@ export default async function MaintenanceLogPage({ searchParams }: { searchParam
           </nav>
         </SubPageHeader>
         <div className="flex flex-col gap-6 px-4 pb-10 lg:px-8">
+          <ReportSheet />
+
           {stillIn.length > 0 && (
             <section>
               <SectionLabel className="text-gl-green">Still clocked in</SectionLabel>

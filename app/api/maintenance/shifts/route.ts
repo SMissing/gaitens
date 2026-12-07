@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAuth, requireManager } from '@/lib/auth'
-import { createServerClient } from '@/lib/db'
+import { createAdminClient, createServerClient } from '@/lib/db'
 import { z } from 'zod'
+import { notesFromJobs, shiftJobInput } from '@/lib/v2/maintenance-jobs'
 
 const clockInSchema = z.object({
   action: z.literal('clock_in'),
@@ -13,6 +14,8 @@ const clockInSchema = z.object({
 const clockOutSchema = z.object({
   action: z.literal('clock_out'),
   notes: z.string().trim().max(4000).nullable().optional(),
+  /** V2: one line per job with its venue. Written to maintenance_shift_jobs and, as text, into notes. */
+  jobs: z.array(shiftJobInput).max(40).optional(),
   photos: z.array(z.string().url()).max(6).optional(),
   lat: z.number().nullable().optional(),
   lng: z.number().nullable().optional(),
@@ -200,6 +203,32 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Failed to clock out' }, { status: 500 })
     }
 
+    // Save the jobs before closing the shift, so a failure leaves the shift open to try again.
+    // Clear any from an earlier attempt that didn't finish.
+    const jobs = parsed.data.jobs
+    if (jobs) {
+      const admin = createAdminClient()
+      const { error: clearError } = await admin.from('maintenance_shift_jobs').delete().eq('shiftId', existingOpen.id)
+      const { error: jobsError } = clearError
+        ? { error: clearError }
+        : jobs.length
+          ? await admin.from('maintenance_shift_jobs').insert(
+              jobs.map((j, i) => ({
+                shiftId: existingOpen.id,
+                venue: j.venue,
+                description: j.description,
+                position: i,
+                requestId: j.requestId ?? null,
+              }))
+            )
+          : { error: null }
+      if (jobsError) {
+        console.error('Error saving shift jobs:', jobsError)
+        return NextResponse.json({ error: 'Failed to clock out' }, { status: 500 })
+      }
+    }
+    const notes = jobs ? notesFromJobs(jobs, parsed.data.notes) : parsed.data.notes || null
+
     const { data, error } = await supabase
       .from('maintenance_shifts')
       .update({
@@ -207,7 +236,7 @@ export async function POST(request: NextRequest) {
         clockOutLat: parsed.data.lat ?? null,
         clockOutLng: parsed.data.lng ?? null,
         clockOutAccuracy: parsed.data.accuracy ?? null,
-        notes: parsed.data.notes || null,
+        notes,
         photos: parsed.data.photos ?? [],
         status: 'closed',
         updatedAt: new Date().toISOString(),
