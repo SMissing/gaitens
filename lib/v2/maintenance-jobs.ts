@@ -40,6 +40,9 @@ export function notesFromJobs(jobs: Pick<ShiftJobInput, 'venue' | 'description'>
   return [lines.join('\n'), tail].filter(Boolean).join('\n\n') || null
 }
 
+/** Stock runs and deliveries ("Stick" is a common slip; a "stock room door" repair isn't one). */
+export const isStockJob = (text: string) => /\b(stock|stick)\b(?! room)/i.test(text)
+
 /** Lower case letters only, doubled letters collapsed ("Bassment" → "basment"). */
 const squash = (s: string) => s.toLowerCase().replace(/[^a-z]/g, '').replace(/(.)\1+/g, '$1')
 

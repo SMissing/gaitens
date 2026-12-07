@@ -21,6 +21,8 @@ export interface ReportFilter {
 }
 
 export interface ReportJob {
+  /** Stable id for leaving a job out of the PDF: the job row's id, or shiftId:line for old notes. */
+  key: string
   /** Empty for an old note line that doesn't name a venue (only in an all-venues report). */
   venues: JobVenue[]
   text: string
@@ -47,7 +49,7 @@ type Row = {
   clockInAt: string
   notes: string | null
   user: { name: string } | null
-  jobs: Pick<ShiftJob, 'venue' | 'description' | 'position'>[] | null
+  jobs: Pick<ShiftJob, 'id' | 'venue' | 'description' | 'position'>[] | null
 }
 
 const KEY = /^\d{4}-\d{2}-\d{2}$/
@@ -70,7 +72,7 @@ const cap = (l: string) => l.charAt(0).toUpperCase() + l.slice(1)
 function jobsFor(row: Row, venue: ReportVenue): ReportJob[] {
   const structured = (row.jobs ?? []).slice().sort((a, b) => a.position - b.position)
   if (structured.length) {
-    return structured.filter(j => venue === 'All' || j.venue === venue).map(j => ({ venues: [j.venue], text: j.description }))
+    return structured.filter(j => venue === 'All' || j.venue === venue).map(j => ({ key: j.id, venues: [j.venue], text: j.description }))
   }
   // Older shift: free-text notes only. "Other" can't be told apart in free text.
   if (venue === 'Other') return []
@@ -78,7 +80,7 @@ function jobsFor(row: Row, venue: ReportVenue): ReportJob[] {
     .split('\n')
     .map(tidy)
     .filter(Boolean)
-    .map(text => ({ venues: venuesInText(text), text: cap(text) }))
+    .map((text, i) => ({ key: `${row.id}:${i}`, venues: venuesInText(text), text: cap(text) }))
     .filter(j => venue === 'All' || j.venues.includes(venue))
 }
 
@@ -92,7 +94,7 @@ export async function getMaintenanceReport(filter: ReportFilter): Promise<Mainte
   for (let page = 0; ; page++) {
     let q = supabase
       .from('maintenance_shifts')
-      .select('id, clockInAt, notes, user:userId (name), jobs:maintenance_shift_jobs (venue, description, position)')
+      .select('id, clockInAt, notes, user:userId (name), jobs:maintenance_shift_jobs (id, venue, description, position)')
       .eq('status', 'closed')
       .order('clockInAt', { ascending: true })
       .range(page * PAGE, page * PAGE + PAGE - 1)
@@ -113,10 +115,22 @@ export async function getMaintenanceReport(filter: ReportFilter): Promise<Mainte
     days.push({ shiftId: row.id, date, clockInAt: row.clockInAt, by: row.user?.name ?? 'Unknown', jobs })
   }
 
+  return summarise({ venue: filter.venue, from, to }, days)
+}
+
+function summarise(filter: ReportFilter, days: ReportDay[]): MaintenanceReport {
   return {
-    filter: { venue: filter.venue, from, to },
+    filter,
     days,
     jobCount: days.reduce((n, d) => n + d.jobs.length, 0),
     people: Array.from(new Set(days.map(d => d.by))).sort(),
   }
+}
+
+/** The report without the jobs a manager unticked on review; shifts left with no jobs drop out. */
+export function withoutJobs(report: MaintenanceReport, exclude: Iterable<string>): MaintenanceReport {
+  const out = new Set(exclude)
+  if (!out.size) return report
+  const days = report.days.map(d => ({ ...d, jobs: d.jobs.filter(j => !out.has(j.key)) })).filter(d => d.jobs.length > 0)
+  return summarise(report.filter, days)
 }
