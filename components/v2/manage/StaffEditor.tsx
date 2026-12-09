@@ -2,9 +2,10 @@
 
 import { useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
-import { CalendarCheck, Check, Trash2, Wrench } from 'lucide-react'
+import { CalendarCheck, Check, Coins, Trash2, Wrench } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { ROLE_LABEL } from '@/lib/v2/format'
+import { CASH_UP_VENUES, VENUE_LABEL, type Venue } from '@/lib/v2/cash-up'
 import { Avatar } from '@/components/v2/ui/primitives'
 import { Field, TextInput, ToggleRow } from '@/components/v2/ui/form'
 import type { UserRole } from '@/types/database'
@@ -59,6 +60,7 @@ export interface EditableStaff {
   active: boolean
   isMaintenance: boolean
   approvesTimeOff?: boolean
+  cashUpVenues?: string[]
   createdAt: string
 }
 
@@ -86,6 +88,7 @@ export function StaffEditor({
   const [isMaintenance, setIsMaintenance] = useState(staff?.isMaintenance ?? false)
   const [active, setActive] = useState(staff?.active ?? true)
   const [approvesTimeOff, setApprovesTimeOff] = useState(staff?.approvesTimeOff ?? false)
+  const [cashUpVenues, setCashUpVenues] = useState<Venue[]>(CASH_UP_VENUES.filter(v => staff?.cashUpVenues?.includes(v)))
   const [busy, setBusy] = useState<'save' | 'delete' | null>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -98,6 +101,8 @@ export function StaffEditor({
     const body: Record<string, unknown> = { name: name.trim(), role, site, isMaintenance }
     if (code && (!staff || code !== staff.staffCode)) body.staffCode = code
     if (staff) body.active = active
+    // Managers and admins can always cash up, so only send the venues for everyone else
+    if (role !== 'manager' && role !== 'admin' && (staff || cashUpVenues.length > 0)) body.cashUpVenues = cashUpVenues
     if (staff && canSetApprover && approvesTimeOff !== (staff.approvesTimeOff ?? false)) body.approvesTimeOff = approvesTimeOff
     const res = await fetch(staff ? `/api/staff/${staff.id}` : '/api/staff', {
       method: staff ? 'PUT' : 'POST',
@@ -200,6 +205,34 @@ export function StaffEditor({
         title="Maintenance team"
         hint="Gets the maintenance requests and is told about new faults. They keep everything a normal account has."
       />
+      {role !== 'manager' && role !== 'admin' && (
+        <div className="flex flex-col gap-2 rounded-[14px] border border-gl-hairline bg-gl-surface p-3.5">
+          <span className="flex items-center gap-2.5 text-[15px] font-semibold text-gl-fg">
+            <Coins className="size-4 text-gl-green" /> Cash up
+          </span>
+          <span className="text-[13px] text-gl-muted">Tick the venues where they can cash up the tills. Managers can always.</span>
+          <div className="flex flex-wrap gap-2 pt-1">
+            {CASH_UP_VENUES.map(v => {
+              const on = cashUpVenues.includes(v)
+              return (
+                <button
+                  key={v}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => setCashUpVenues(cur => (on ? cur.filter(x => x !== v) : [...cur, v]))}
+                  className={cn(
+                    'flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-sm font-semibold',
+                    on ? 'border-transparent bg-gl-green text-gl-ink' : 'border-gl-hairline bg-gl-ink text-gl-fg'
+                  )}
+                >
+                  {on && <Check className="size-3.5" strokeWidth={3} />}
+                  {VENUE_LABEL[v]}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      )}
       {staff && canSetApprover && (role === 'manager' || role === 'admin') && (
         <CheckRow
           checked={approvesTimeOff}

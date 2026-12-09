@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { requireManager } from '@/lib/auth'
 import { createServerClient } from '@/lib/db'
 import { canModifyTargetUser } from '@/lib/staff-permissions'
+import { isVenue } from '@/lib/v2/cash-up'
 import type { User, UserRole } from '@/types/database'
 
 // PUT - Update staff member
@@ -36,7 +37,7 @@ export async function PUT(
     }
 
     const body = await request.json()
-    const { name, staffCode, role, site, active, isMaintenance, approvesTimeOff } = body
+    const { name, staffCode, role, site, active, isMaintenance, approvesTimeOff, cashUpVenues } = body
 
     const updates: Partial<User> = {}
 
@@ -78,6 +79,14 @@ export async function PUT(
     }
     if (active !== undefined) updates.active = active
     if (typeof isMaintenance === 'boolean') updates.isMaintenance = isMaintenance
+    if (cashUpVenues !== undefined) {
+      // Venues this person can cash up at (scripts/83). Managers and admins always can, so it's cleared for them.
+      if (!Array.isArray(cashUpVenues) || !cashUpVenues.every(isVenue)) {
+        return NextResponse.json({ error: 'Unknown venue for cash up' }, { status: 400 })
+      }
+      updates.cashUpVenues =
+        effectiveRole === 'manager' || effectiveRole === 'admin' ? [] : Array.from(new Set(cashUpVenues as string[]))
+    }
     if (typeof approvesTimeOff === 'boolean') {
       // Only admins choose who approves time off (scripts/80)
       if (currentUser.role !== 'admin') {

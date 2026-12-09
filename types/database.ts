@@ -18,6 +18,72 @@ export interface User {
   isMaintenance?: boolean
   /** V2: approves and declines time off (scripts/80). Other managers only see requests. */
   approvesTimeOff?: boolean
+  /** V2: venues this person may cash up at (scripts/83). Managers and admins always can. */
+  cashUpVenues?: string[]
+}
+
+/** V2 cash ups (scripts/83). Money is whole pence. Venue is 'garrison' | 'spirits' | 'bassment'. */
+export interface Till {
+  id: string
+  venue: string
+  name: string
+  sortOrder: number
+  active: boolean
+  createdAt: string
+}
+
+export interface CashUp {
+  id: string
+  venue: string
+  tillId: string
+  tradingDate: string
+  floatPence: number
+  denominations: Record<string, number>
+  countedPence: number
+  receiptsPence: number
+  payoutsPence: number
+  tillCashPence: number
+  tillCardPence: number
+  differencePence: number
+  createdBy: string
+  createdAt: string
+  replacedAt: string | null
+  replacedBy: string | null
+  updatedBy: string | null
+  updatedAt: string | null
+}
+
+export interface CashUpLine {
+  id: string
+  cashUpId: string
+  kind: 'receipt' | 'payout'
+  amountPence: number
+  note: string | null
+  sortOrder: number
+}
+
+export interface StockCheck {
+  id: string
+  venue: string
+  fromDate: string
+  toDate: string
+  createdBy: string | null
+  updatedAt: string
+}
+
+export interface StockCheckLine {
+  id: string
+  stockCheckId: string
+  item: string
+  quantity: number
+  unitPricePence: number
+  note: string | null
+  sortOrder: number
+}
+
+export interface CashUpSettings {
+  okPence: number
+  offPence: number
 }
 
 export type BarDurationUnit = 'days' | 'weeks' | 'months' | 'years' | 'life'

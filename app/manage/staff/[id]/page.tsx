@@ -12,7 +12,7 @@ export default async function EditStaffPage({ params }: { params: { id: string }
   const viewer = await requireManager()
   const { data } = await createServerClient()
     .from('users')
-    .select('id, name, role, site, staffCode, active, isMaintenance, approvesTimeOff, createdAt')
+    .select('id, name, role, site, staffCode, active, isMaintenance, approvesTimeOff, cashUpVenues, createdAt')
     .eq('id', params.id)
     .maybeSingle()
   if (!data) notFound()

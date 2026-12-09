@@ -1,5 +1,6 @@
 // Service Worker for Gaitens Leisure Group Staff Portal
-const CACHE_NAME = 'gaitens-portal-v1'
+// Bumped from v1: v1 cached Next.js page data (RSC) and kept serving stale pages and errors
+const CACHE_NAME = 'gaitens-portal-v2'
 const urlsToCache = [
   '/manifest.json',
   '/logos/gaitens-text-logo.png',
@@ -66,6 +67,16 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(event.request).catch(() => caches.match(event.request))
     )
+    return
+  }
+
+  // Never cache Next.js page data (RSC): client navigation and router.refresh() fetch the page's
+  // data with ?_rsc= and an RSC header. Cached, they replay old data and old errors forever.
+  if (
+    event.request.url.includes('_rsc=') ||
+    (event.request.headers && event.request.headers.get && event.request.headers.get('RSC') === '1') ||
+    accept.includes('text/x-component')
+  ) {
     return
   }
 

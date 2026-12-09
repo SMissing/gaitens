@@ -8,6 +8,7 @@ import {
   Building2,
   CalendarDays,
   ChevronRight,
+  Coins,
   Gamepad2,
   GraduationCap,
   MessageSquare,
@@ -21,6 +22,7 @@ import { getFixRequests } from '@/lib/v2/fixes-data'
 import { getLearnStats, getTrainingModules } from '@/lib/v2/training-data'
 import { todayKey, daysBetween } from '@/lib/v2/time-off'
 import { venueFromText } from '@/lib/v2/venues'
+import { cashUpVenuesFor } from '@/lib/v2/cash-up'
 import { HeaderAtmosphere } from '@/components/v2/ui/HeaderAtmosphere'
 import { Avatar, IconTile, SectionLabel, Surface } from '@/components/v2/ui/primitives'
 import { VenueStickers } from '@/components/v2/home/HomeHeader'
@@ -206,6 +208,9 @@ export default async function YouPage() {
               <SectionLabel className="text-gl-you">Your stuff</SectionLabel>
               <Surface>
                 <ul className="divide-y divide-gl-hairline">
+                  {cashUpVenuesFor(user).length > 0 && (
+                    <Row href="/cash-up" icon={<Coins />} tone="bg-gl-green/[0.16] text-gl-green" label="Cash up" value="Count a till" />
+                  )}
                   <Row
                     href="/holidays"
                     icon={<CalendarDays />}

@@ -7,11 +7,13 @@ import {
   CalendarDays,
   ChevronRight,
   ClipboardList,
+  Coins,
   GraduationCap,
   ListChecks,
   Megaphone,
   Newspaper,
   QrCode,
+  Receipt,
   Scale,
   ShieldAlert,
   Trophy,
@@ -187,6 +189,8 @@ export default async function ManagePage({ searchParams }: { searchParams: { tab
               className="text-gl-learn"
               isAdmin={isAdmin}
               items={[
+                { href: '/cash-up', label: 'Cash up', icon: <Coins />, tone: 'bg-gl-green/[0.16] text-gl-green' },
+                { href: '/manage/cash-up', label: 'Cash-up reports', icon: <Receipt />, tone: 'bg-gl-amber/[0.16] text-gl-amber' },
                 { href: '/manage/barred', label: 'Barred list', icon: <Ban />, tone: 'bg-gl-red/[0.16] text-gl-red', value: barred },
                 {
                   href: '/maintenance/requests',

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { isVenue } from '@/lib/v2/cash-up'
 import { requireAuth, requireManager } from '@/lib/auth'
 import { createServerClient } from '@/lib/db'
 import {
@@ -97,7 +98,7 @@ export async function POST(request: NextRequest) {
     const supabase = createServerClient()
 
     const body = await request.json()
-    const { name, staffCode, role, site, isMaintenance } = body
+    const { name, staffCode, role, site, isMaintenance, cashUpVenues } = body
 
     if (!name || !staffCode || !role) {
       return NextResponse.json(
@@ -147,6 +148,11 @@ export async function POST(request: NextRequest) {
         site: resolvedSite,
         active: true,
         ...(typeof isMaintenance === 'boolean' && { isMaintenance }),
+        // Venues they can cash up at (scripts/83); only sent when some are ticked
+        ...(Array.isArray(cashUpVenues) &&
+          cashUpVenues.length > 0 &&
+          role !== 'manager' &&
+          role !== 'admin' && { cashUpVenues: Array.from(new Set(cashUpVenues.filter(isVenue))) }),
       })
       .select()
       .single()
