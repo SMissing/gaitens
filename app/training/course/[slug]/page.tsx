@@ -4,7 +4,7 @@ import { Check, Lock, Star } from 'lucide-react'
 import { requireAuth } from '@/lib/auth'
 import { cn } from '@/lib/utils'
 import { calculateCourseXP } from '@/lib/training-xp'
-import { groupCourses, lessonPages, unitState } from '@/lib/v2/learn'
+import { groupCourses, lessonPages, moduleVideos, unitState } from '@/lib/v2/learn'
 import { getTrainingModules } from '@/lib/v2/training-data'
 import { HeaderAtmosphere } from '@/components/v2/ui/HeaderAtmosphere'
 import { SubPageHeader } from '@/components/v2/ui/SubPageHeader'
@@ -39,7 +39,7 @@ export default async function CoursePage({ params }: { params: { slug: string } 
             <ol className="flex flex-col gap-2.5">
               {course.modules.map((m, i) => {
                 const state = unitState(course, i)
-                const pages = lessonPages(m.content).length + (m.videoUrl ? 1 : 0)
+                const pages = lessonPages(m.content).length + moduleVideos(m).length
                 const quiz = (m.quizQuestions ?? []).length
                 const meta = [
                   pages ? `${pages} ${pages === 1 ? 'page' : 'pages'}` : null,

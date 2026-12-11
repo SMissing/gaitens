@@ -71,6 +71,25 @@ export function nextModule(courses: LearnCourse[]) {
   return course ? { course, module: course.modules[course.nextIdx], idx: course.nextIdx } : null
 }
 
+/**
+ * A module's videos in watching order: "videoUrl" first (the one the live app shows),
+ * then "extraVideoUrls". Reading-only modules have none, whatever is stored.
+ */
+export function moduleVideos(m: Pick<TrainingCourse, 'videoUrl' | 'extraVideoUrls' | 'moduleType'>): string[] {
+  if (m.moduleType !== 'video' && m.moduleType !== 'guide') return []
+  return [m.videoUrl, ...(Array.isArray(m.extraVideoUrls) ? m.extraVideoUrls : [])]
+    .filter((u): u is string => typeof u === 'string' && u.trim().length > 0)
+    .map(u => u.trim())
+}
+
+/** Cleans "extraVideoUrls" from a request: trimmed http(s) links, blanks dropped. null if it isn't a list. */
+export function cleanVideoUrls(value: unknown): string[] | null {
+  if (!Array.isArray(value)) return null
+  const urls = value.filter((u): u is string => typeof u === 'string').map(u => u.trim()).filter(Boolean)
+  if (urls.length > 20 || urls.some(u => !/^https?:\/\//i.test(u) || u.length > 2000)) return null
+  return urls
+}
+
 /** "Video", "3 pages", "quiz" bits for a module. */
 export function lessonPages(html: string | null | undefined): string[] {
   if (!html?.trim()) return []

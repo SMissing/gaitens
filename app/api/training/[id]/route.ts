@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAuth, requireManager } from '@/lib/auth'
 import { createServerClient } from '@/lib/db'
+import { cleanVideoUrls } from '@/lib/v2/learn'
 
 // PUT - Update training module (managers only)
 export async function PUT(
@@ -12,7 +13,7 @@ export async function PUT(
     const supabase = createServerClient()
 
     const body = await request.json()
-    const { title, description, videoUrl, content, quizQuestions, site, category, moduleType, duration, active, requiredScope } = body
+    const { title, description, videoUrl, extraVideoUrls, content, quizQuestions, site, category, moduleType, duration, active, requiredScope } = body
 
     const updateData: any = {
       updatedAt: new Date().toISOString(),
@@ -21,6 +22,11 @@ export async function PUT(
     if (title !== undefined) updateData.title = title
     if (description !== undefined) updateData.description = description
     if (videoUrl !== undefined) updateData.videoUrl = videoUrl
+    if (extraVideoUrls !== undefined) {
+      const urls = cleanVideoUrls(extraVideoUrls)
+      if (!urls) return NextResponse.json({ error: 'Each video needs a full web link (https://…).' }, { status: 400 })
+      updateData.extraVideoUrls = urls
+    }
     if (content !== undefined) updateData.content = content
     if (quizQuestions !== undefined) updateData.quizQuestions = quizQuestions
     if (site !== undefined) updateData.site = site

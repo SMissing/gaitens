@@ -138,6 +138,8 @@ export interface TrainingCourse {
   title: string
   description: string | null
   videoUrl: string | null
+  /** V2: the second video onwards, in watching order (videoUrl is the first). */
+  extraVideoUrls?: string[]
   content: string | null
   quizQuestions: QuizQuestion[]
   site: string | null // null means available to all sites

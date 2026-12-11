@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { requireAuth, requireManager } from '@/lib/auth'
 import { createServerClient } from '@/lib/db'
 import type { TrainingCourse } from '@/types/database'
+import { cleanVideoUrls } from '@/lib/v2/learn'
 import { getCompletions, isRefresherDue, latestCompletions } from '@/lib/v2/training-completions'
 
 // GET - Get training modules (filtered by user's site for required ones)
@@ -77,13 +78,18 @@ export async function POST(request: NextRequest) {
     const supabase = createServerClient()
 
     const body = await request.json()
-    const { title, description, videoUrl, content, quizQuestions, site, category, moduleType, duration, requiredScope } = body
+    const { title, description, videoUrl, extraVideoUrls, content, quizQuestions, site, category, moduleType, duration, requiredScope } = body
 
     if (!title) {
       return NextResponse.json(
         { error: 'Title is required' },
         { status: 400 }
       )
+    }
+
+    const extraVideos = extraVideoUrls === undefined ? [] : cleanVideoUrls(extraVideoUrls)
+    if (!extraVideos) {
+      return NextResponse.json({ error: 'Each video needs a full web link (https://…).' }, { status: 400 })
     }
 
     // Validate quiz questions format if provided
@@ -104,6 +110,7 @@ export async function POST(request: NextRequest) {
         title,
         description: description || null,
         videoUrl: videoUrl || null,
+        extraVideoUrls: extraVideos,
         content: content || null,
         quizQuestions: quizQuestions || [],
         site: site || null, // null means available to all sites

@@ -14,7 +14,7 @@ import {
   updateStreak,
 } from '@/lib/training-xp'
 import { SFX } from '@/lib/training-sfx'
-import { lessonPages, type TrainingModule } from '@/lib/v2/learn'
+import { lessonPages, moduleVideos, type TrainingModule } from '@/lib/v2/learn'
 import type { QuizQuestion } from '@/types/database'
 import { Sheet } from '@/components/v2/ui/Sheet'
 
@@ -30,6 +30,13 @@ const greyBtn =
 function embedUrl(url: string) {
   if (url.includes('youtube.com') || url.includes('youtu.be')) {
     return url.replace('watch?v=', 'embed/').replace('youtu.be/', 'youtube.com/embed/')
+  }
+  // Vimeo page links (vimeo.com/123, vimeo.com/channels/x/123, vimeo.com/123/abcdef for unlisted)
+  // can't go in a <video> tag: they are web pages, so use Vimeo's player instead.
+  const vimeo = url.match(/vimeo\.com\/(?:.*\/)?(\d+)(?:\/([0-9a-f]+))?/i)
+  if (vimeo) {
+    const [, id, hash] = vimeo
+    return `https://player.vimeo.com/video/${id}${hash ? `?h=${hash}` : ''}`
   }
   return null
 }
@@ -57,9 +64,9 @@ export function LessonPlayer({
   const router = useRouter()
   const questions = (m.quizQuestions ?? []) as QuizQuestion[]
   const hasQuiz = questions.length > 0
-  const hasVideo = Boolean(m.videoUrl && (m.moduleType === 'video' || m.moduleType === 'guide'))
+  const videos = useMemo(() => moduleVideos(m), [m])
   const pages = useMemo(() => lessonPages(m.content), [m.content])
-  const totalContent = (hasVideo ? 1 : 0) + pages.length
+  const totalContent = videos.length + pages.length
   const xpReward = calculateCourseXP(m.duration)
 
   const [step, setStep] = useState<Step>('content')
@@ -76,8 +83,10 @@ export function LessonPlayer({
   const [exitOpen, setExitOpen] = useState(false)
   const mounted = useRef(true)
 
-  const isVideoPage = hasVideo && page === 0
-  const textIdx = hasVideo ? page - 1 : page
+  // Every video comes first, one per page, then the reading pages
+  const isVideoPage = page < videos.length
+  const video = isVideoPage ? videos[page] : null
+  const textIdx = page - videos.length
   const isLastPage = totalContent === 0 || page >= totalContent - 1
   const q = questions[qIdx]
   const answer = answers[qIdx]
@@ -423,7 +432,7 @@ export function LessonPlayer({
     body = (
       <div className="flex flex-col gap-4 px-5 pb-6">
         {kicker(`${courseName}  ·  unit ${unitNumber}`)}
-        {(isVideoPage || page === 0) && (
+        {page === 0 && (
           <h1 className="title-shadow font-display text-[40px] font-black uppercase leading-[40px] text-gl-fg [--title-shadow:rgb(var(--rgb-spirits-cyan))]">
             {m.title}
           </h1>
@@ -437,14 +446,19 @@ export function LessonPlayer({
             transition={{ duration: 0.22 }}
             className="flex flex-col gap-4"
           >
-            {isVideoPage && m.videoUrl && (
+            {video && (
               <>
-                {m.description && <p className="text-[15px] text-gl-muted">{m.description}</p>}
+                {page === 0 && m.description && <p className="text-[15px] text-gl-muted">{m.description}</p>}
+                {videos.length > 1 && (
+                  <p className="text-sm font-semibold text-gl-subtle">
+                    Video {page + 1} of {videos.length}
+                  </p>
+                )}
                 <div className="relative aspect-video w-full overflow-hidden rounded-[20px] border border-gl-hairline bg-black">
-                  {embedUrl(m.videoUrl) ? (
-                    <iframe src={embedUrl(m.videoUrl)!} className="absolute inset-0 size-full" allowFullScreen title={m.title} />
+                  {embedUrl(video) ? (
+                    <iframe src={embedUrl(video)!} className="absolute inset-0 size-full" allow="autoplay; fullscreen; picture-in-picture" allowFullScreen title={`${m.title}, video ${page + 1}`} />
                   ) : (
-                    <video src={m.videoUrl} controls className="size-full" title={m.title} />
+                    <video src={video} controls className="size-full" title={`${m.title}, video ${page + 1}`} />
                   )}
                 </div>
               </>

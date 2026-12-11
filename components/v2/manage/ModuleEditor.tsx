@@ -46,7 +46,11 @@ export function ModuleEditor({ module, categories }: { module?: TrainingCourse; 
   const [title, setTitle] = useState(module?.title ?? '')
   const [description, setDescription] = useState(module?.description ?? '')
   const [type, setType] = useState<TrainingCourse['moduleType']>(module?.moduleType ?? 'text')
-  const [videoUrl, setVideoUrl] = useState(module?.videoUrl ?? '')
+  /** All the module's videos in order; the first is saved as videoUrl (the one the live app shows) */
+  const [videos, setVideos] = useState<string[]>(() => {
+    const list = [module?.videoUrl ?? '', ...(module?.extraVideoUrls ?? [])].filter((u, i) => i === 0 || u.trim())
+    return list.length ? list : ['']
+  })
   const [sections, setSections] = useState<ContentSection[]>(() => htmlToSections(module?.content))
   const [site, setSite] = useState<string | null>(module?.site ?? null)
   const [category, setCategory] = useState(module?.category ?? '')
@@ -62,7 +66,9 @@ export function ModuleEditor({ module, categories }: { module?: TrainingCourse; 
 
   async function save() {
     if (!title.trim()) return setError('Give the module a title.')
-    if (type !== 'text' && !videoUrl.trim()) return setError('Add the video link.')
+    const videoLinks = videos.map(v => v.trim()).filter(Boolean)
+    if (type !== 'text' && !videoLinks.length) return setError('Add the video link.')
+    if (type !== 'text' && videoLinks.some(v => !/^https?:\/\//i.test(v))) return setError('Each video link needs to start with https://')
     const badQ = quiz.findIndex(q => !q.question.trim() || q.options.filter(o => o.trim()).length < 2 || !q.options[q.correctAnswer]?.trim())
     if (badQ >= 0) return setError(`Question ${badQ + 1} needs a question, at least two answers, and the right answer ticked.`)
     if (required === 'site' && !site) return setError('Pick a venue, or make it required for everyone.')
@@ -71,7 +77,8 @@ export function ModuleEditor({ module, categories }: { module?: TrainingCourse; 
     const payload = {
       title: title.trim(),
       description: description.trim() || null,
-      videoUrl: type === 'text' ? null : videoUrl.trim(),
+      videoUrl: type === 'text' ? null : videoLinks[0],
+      extraVideoUrls: type === 'text' ? [] : videoLinks.slice(1),
       content: type === 'video' ? '' : sectionsToHtml(sections),
       moduleType: type,
       site,
@@ -119,9 +126,31 @@ export function ModuleEditor({ module, categories }: { module?: TrainingCourse; 
         <Segmented options={TYPES.map(t => ({ value: t.value, label: t.label }))} value={type} onChange={setType} />
       </div>
       {type !== 'text' && (
-        <Field label="Video link" hint="YouTube links work, or a direct video file.">
-          <TextInput value={videoUrl} onChange={e => setVideoUrl(e.target.value)} placeholder="https://" />
-        </Field>
+        <section className="flex flex-col gap-2.5">
+          <div className="flex flex-col gap-0.5">
+            <span className="text-sm font-semibold text-gl-fg">{videos.length > 1 ? 'Videos' : 'Video link'}</span>
+            <span className="text-xs text-gl-subtle">YouTube and Vimeo links work, or a direct video file. Staff watch them in this order, before the reading.</span>
+          </div>
+          {videos.map((v, i) => (
+            <div key={i} className="flex items-center gap-2">
+              {videos.length > 1 && <span className="w-5 shrink-0 text-center text-xs font-semibold text-gl-subtle">{i + 1}</span>}
+              <TextInput
+                value={v}
+                onChange={e => setVideos(list => list.map((x, j) => (j === i ? e.target.value : x)))}
+                placeholder="https://"
+                aria-label={`Video ${i + 1} link`}
+              />
+              {videos.length > 1 && (
+                <button type="button" onClick={() => setVideos(list => list.filter((_, j) => j !== i))} aria-label={`Remove video ${i + 1}`} className="shrink-0 p-1 text-gl-subtle hover:text-gl-fg">
+                  <X className="size-4" />
+                </button>
+              )}
+            </div>
+          ))}
+          <button type="button" onClick={() => setVideos(list => [...list, ''])} className="flex items-center justify-center gap-2 rounded-[14px] border border-dashed border-white/20 px-4 py-3 text-sm font-semibold text-gl-muted hover:text-gl-fg">
+            <Plus className="size-4" /> Add another video
+          </button>
+        </section>
       )}
 
       {type !== 'video' && (
