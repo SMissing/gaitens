@@ -95,6 +95,15 @@ export async function TimeOffSummary({
         </Link>
       )}
 
+      {user.role === 'admin' && (
+        <Link
+          href="/holidays/book?mode=add"
+          className="mt-2.5 flex items-center justify-center rounded-[14px] bg-gl-raised px-4 py-[13px] text-[15px] font-semibold text-gl-fg transition-colors hover:bg-white/15"
+        >
+          Add time off for staff
+        </Link>
+      )}
+
       <section className="mt-7">
         <SectionLabel
           className="text-gl-you"

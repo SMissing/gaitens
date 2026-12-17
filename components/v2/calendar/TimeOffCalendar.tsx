@@ -9,6 +9,9 @@ import { Avatar } from '@/components/v2/ui/primitives'
 import { TextArea } from '@/components/v2/ui/form'
 import { STATUS, addDays, dayCount, daysBetween, fromKey, rangeLabel, toKey, todayKey, type DayStatus } from '@/lib/v2/time-off'
 import { useIsDesktop } from '@/lib/v2/use-is-desktop'
+import { staffListFromApiResponse } from '@/lib/staff-permissions'
+
+type Mode = 'book' | 'manage' | 'add'
 
 interface DayInfo {
   status: DayStatus
@@ -217,19 +220,64 @@ function DaySheetBody({ date, info, canEdit, onSaved }: { date: string; info: Da
   )
 }
 
-function RequestSheetBody({ start, end, onDone }: { start: string; end: string; onDone: () => void }) {
+interface StaffOption {
+  id: string
+  name: string
+}
+
+/** Active staff for the admin "Add for staff" picker, loaded once per calendar. */
+function useStaffOptions(enabled: boolean) {
+  const [staff, setStaff] = useState<StaffOption[] | null>(null)
+  useEffect(() => {
+    if (!enabled) return
+    let cancelled = false
+    fetch('/api/staff?active=true', { cache: 'no-store' })
+      .then(r => (r.ok ? r.json() : []))
+      .then(data => {
+        if (cancelled) return
+        const list: StaffOption[] = staffListFromApiResponse(data).map(u => ({ id: u.id, name: u.name }))
+        list.sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }))
+        setStaff(list)
+      })
+      .catch(() => !cancelled && setStaff([]))
+    return () => {
+      cancelled = true
+    }
+  }, [enabled])
+  return staff
+}
+
+/**
+ * Staff send a request for themselves. With `staff` (admins, "Add for staff"), pick who it's for
+ * and it's saved as approved straight away, as the old "Add holiday" did.
+ */
+function RequestSheetBody({
+  start,
+  end,
+  onDone,
+  staff,
+}: {
+  start: string
+  end: string
+  onDone: () => void
+  staff?: StaffOption[] | null
+}) {
   const router = useRouter()
+  const forStaff = staff !== undefined
+  const [userId, setUserId] = useState('')
   const [reason, setReason] = useState('')
   const [sending, setSending] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   async function send() {
+    if (forStaff && !userId) return setError('Pick who the time off is for.')
     setSending(true)
     setError(null)
-    const res = await fetch('/api/holidays/requests', {
+    const res = await fetch(forStaff ? '/api/holidays/add' : '/api/holidays/requests', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
+        ...(forStaff ? { userId } : {}),
         startDate: start,
         endDate: end,
         reason: reason.trim() || null,
@@ -237,8 +285,9 @@ function RequestSheetBody({ start, end, onDone }: { start: string; end: string; 
     }).catch(() => null)
     const data = await res?.json().catch(() => null)
     setSending(false)
-    if (!res?.ok) return setError(data?.error ?? 'Your request didn’t send. Try again.')
+    if (!res?.ok) return setError(data?.error ?? (forStaff ? 'That didn’t save. Try again.' : 'Your request didn’t send. Try again.'))
     onDone()
+    if (forStaff) return
     router.push('/holidays')
     router.refresh()
   }
@@ -251,15 +300,32 @@ function RequestSheetBody({ start, end, onDone }: { start: string; end: string; 
           {rangeLabel(start, end)}
         </h2>
         <p className="text-sm text-gl-muted">
-          {days} {days === 1 ? 'day' : 'days'}. A manager will approve or decline it.
+          {days} {days === 1 ? 'day' : 'days'}.{' '}
+          {forStaff ? 'Saved as approved, no request needed.' : 'A manager will approve or decline it.'}
         </p>
       </div>
+      {forStaff && (
+        <select
+          value={userId}
+          onChange={e => setUserId(e.target.value)}
+          disabled={!staff}
+          aria-label="Staff member"
+          className="w-full rounded-[14px] border border-gl-hairline bg-gl-surface p-3.5 text-[15px] text-gl-fg transition-colors focus:border-white/35 focus:outline-none disabled:opacity-60 [color-scheme:dark]"
+        >
+          <option value="">{staff ? 'Who is it for?' : 'Loading staff…'}</option>
+          {staff?.map(s => (
+            <option key={s.id} value={s.id}>
+              {s.name}
+            </option>
+          ))}
+        </select>
+      )}
       <TextArea
         value={reason}
         onChange={e => setReason(e.target.value)}
         rows={3}
         maxLength={500}
-        placeholder="Anything they should know? (optional)"
+        placeholder={forStaff ? 'Note (optional)' : 'Anything they should know? (optional)'}
         aria-label="Reason"
       />
       {error && <p className="text-[13px] text-gl-red">{error}</p>}
@@ -269,7 +335,7 @@ function RequestSheetBody({ start, end, onDone }: { start: string; end: string; 
         disabled={sending}
         className="rounded-[14px] bg-gl-yellow px-4 py-[15px] text-base font-semibold text-gl-ink transition-[filter] hover:brightness-95 disabled:opacity-60"
       >
-        {sending ? 'Sending…' : 'Send request'}
+        {sending ? (forStaff ? 'Saving…' : 'Sending…') : forStaff ? 'Add time off' : 'Send request'}
       </button>
     </div>
   )
@@ -279,9 +345,10 @@ function RequestSheetBody({ start, end, onDone }: { start: string; end: string; 
  * Figma: Time off · calendar (118:2127). Staff tap available or limited days to build a range;
  * red days can't be picked. Managers can switch to "Who's off" to open a day; admins can set it.
  */
-export function TimeOffCalendar({ role, initialMode = 'book' }: { role: string; initialMode?: 'book' | 'manage' }) {
+export function TimeOffCalendar({ role, initialMode = 'book' }: { role: string; initialMode?: Mode }) {
   const isManager = role === 'manager' || role === 'admin'
   const isAdmin = role === 'admin'
+  const modes: Mode[] = isAdmin ? ['book', 'add', 'manage'] : isManager ? ['book', 'manage'] : ['book']
   const today = todayKey()
   const [month, setMonth] = useState(() => {
     const d = new Date()
@@ -291,12 +358,17 @@ export function TimeOffCalendar({ role, initialMode = 'book' }: { role: string; 
   const [offCounts, setOffCounts] = useState<Record<string, number>>({})
   const [weekend, setWeekend] = useState<{ key: string; status: DayStatus }[] | null>(null)
   const [loading, setLoading] = useState(true)
-  const [mode, setMode] = useState<'book' | 'manage'>(isManager ? initialMode : 'book')
+  const [mode, setMode] = useState<Mode>(modes.includes(initialMode) ? initialMode : 'book')
   const [start, setStart] = useState<string | null>(null)
   const [end, setEnd] = useState<string | null>(null)
   const [requestOpen, setRequestOpen] = useState(false)
   const [openDay, setOpenDay] = useState<string | null>(null)
+  const [added, setAdded] = useState(false)
   const isDesktop = useIsDesktop()
+  const staff = useStaffOptions(isAdmin)
+  const picking = mode !== 'manage'
+  // Admins adding for staff can record past days; staff booking for themselves can't
+  const allowPast = mode === 'add'
 
   const monthStart = toKey(month)
   const monthEnd = toKey(new Date(month.getFullYear(), month.getMonth() + 1, 0))
@@ -345,7 +417,8 @@ export function TimeOffCalendar({ role, initialMode = 'book' }: { role: string; 
 
   function tapDay(key: string) {
     if (mode === 'manage') return setOpenDay(key)
-    if (key < today || statusOf(key) === 'red') return
+    if ((!allowPast && key < today) || statusOf(key) === 'red') return
+    setAdded(false)
     if (!start || end || key < start) {
       setStart(key)
       setEnd(null)
@@ -368,7 +441,7 @@ export function TimeOffCalendar({ role, initialMode = 'book' }: { role: string; 
     setMonth(m => new Date(m.getFullYear(), m.getMonth() + n, 1))
   }
 
-  const canGoBack = mode === 'manage' || month > new Date(new Date().getFullYear(), new Date().getMonth(), 1)
+  const canGoBack = mode !== 'book' || month > new Date(new Date().getFullYear(), new Date().getMonth(), 1)
 
   return (
     <div className="flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-x-8 lg:gap-y-0">
@@ -406,24 +479,36 @@ export function TimeOffCalendar({ role, initialMode = 'book' }: { role: string; 
               )
             ) : start ? (
               <RequestSheetBody
+                key={mode}
                 start={start}
                 end={end ?? start}
+                staff={mode === 'add' ? staff : undefined}
                 onDone={() => {
                   setStart(null)
                   setEnd(null)
+                  if (mode === 'add') {
+                    setAdded(true)
+                    load()
+                  }
                 }}
               />
             ) : (
-              <p className="text-[15px] text-gl-muted">Tap a start day, then an end day. Red days are already full.</p>
+              <p className="text-[15px] text-gl-muted">
+                {added
+                  ? 'Time off added. Pick more days to add another.'
+                  : mode === 'add'
+                    ? 'Tap a start day, then an end day, then pick who it’s for. Red days are full.'
+                    : 'Tap a start day, then an end day. Red days are already full.'}
+              </p>
             )}
           </div>
         )}
       </div>
 
       <div className="flex flex-col gap-3 lg:col-start-1 lg:row-start-1">
-        {isManager && (
-          <div role="tablist" className="flex gap-2 pt-1">
-            {(['book', 'manage'] as const).map(m => (
+        {modes.length > 1 && (
+          <div role="tablist" className="flex flex-wrap gap-2 pt-1">
+            {modes.map(m => (
               <button
                 key={m}
                 type="button"
@@ -433,13 +518,14 @@ export function TimeOffCalendar({ role, initialMode = 'book' }: { role: string; 
                   setMode(m)
                   setStart(null)
                   setEnd(null)
+                  setAdded(false)
                 }}
                 className={cn(
                   'rounded-full border px-3.5 py-[7px] text-[13px] font-semibold transition-colors',
                   mode === m ? 'border-transparent bg-gl-fg text-gl-ink' : 'border-gl-hairline bg-gl-surface text-gl-fg'
                 )}
               >
-                {m === 'book' ? 'Book for me' : "Who's off"}
+                {m === 'book' ? 'Book for me' : m === 'add' ? 'Add for staff' : "Who's off"}
               </button>
             ))}
           </div>
@@ -493,7 +579,7 @@ export function TimeOffCalendar({ role, initialMode = 'book' }: { role: string; 
               const isToday = key === today
               const edge = key === start || key === end
               const inRange = start && end && key > start && key < end
-              const blocked = mode === 'book' && (past || status === 'red')
+              const blocked = picking && ((past && !allowPast) || status === 'red')
               const off = offCounts[key]
               return (
                 <button
@@ -507,7 +593,7 @@ export function TimeOffCalendar({ role, initialMode = 'book' }: { role: string; 
                     'relative flex h-[42px] flex-col items-center justify-center overflow-hidden rounded-xl border transition-colors lg:h-[76px] lg:items-start lg:justify-start lg:rounded-2xl lg:px-3 lg:pt-2',
                     edge ? 'border-transparent bg-gl-fg' : inRange ? 'border-gl-fg/40 bg-[#2a2a2a]' : DAY_FILL[status],
                     isToday && !edge && 'ring-2 ring-gl-fg ring-offset-2 ring-offset-gl-ink',
-                    past && mode === 'book' && 'opacity-35',
+                    past && picking && 'opacity-35',
                     !blocked && 'hover:brightness-125'
                   )}
                 >
@@ -549,12 +635,12 @@ export function TimeOffCalendar({ role, initialMode = 'book' }: { role: string; 
           ))}
         </div>
 
-        {mode === 'book' && (
+        {picking && (
           <div className="sticky bottom-[calc(78px+max(env(safe-area-inset-bottom),12px))] z-10 lg:hidden">
             <div className="flex items-center gap-2.5 rounded-[18px] border border-gl-hairline bg-gl-surface py-3 pl-4 pr-3 shadow-[0_-12px_32px_rgb(10_10_10/0.9)]">
               <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span className="truncate font-display text-xl font-black uppercase text-gl-fg">
-                  {start ? rangeLabel(start, end ?? start) : 'Pick your days'}
+                  {start ? rangeLabel(start, end ?? start) : added ? 'Time off added' : mode === 'add' ? 'Pick their days' : 'Pick your days'}
                 </span>
                 <span
                   className={cn(
@@ -574,7 +660,7 @@ export function TimeOffCalendar({ role, initialMode = 'book' }: { role: string; 
                 disabled={!start}
                 className="shrink-0 rounded-xl bg-gl-yellow px-4 py-[11px] text-sm font-semibold text-gl-ink transition-[filter] hover:brightness-95 disabled:opacity-40"
               >
-                Request
+                {mode === 'add' ? 'Next' : 'Request'}
               </button>
             </div>
           </div>
@@ -589,12 +675,18 @@ export function TimeOffCalendar({ role, initialMode = 'book' }: { role: string; 
       >
         {start && (
           <RequestSheetBody
+            key={mode}
             start={start}
             end={end ?? start}
+            staff={mode === 'add' ? staff : undefined}
             onDone={() => {
               setRequestOpen(false)
               setStart(null)
               setEnd(null)
+              if (mode === 'add') {
+                setAdded(true)
+                load()
+              }
             }}
           />
         )}

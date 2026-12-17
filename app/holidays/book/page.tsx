@@ -7,7 +7,7 @@ export default async function BookTimeOffPage({ searchParams }: { searchParams: 
   const user = await requireAuth()
   return (
     <CalendarLayout wide subtitle="Time off  ·  see how busy each day is before you book">
-      <TimeOffCalendar role={user.role} initialMode={searchParams.mode === 'manage' ? 'manage' : 'book'} />
+      <TimeOffCalendar role={user.role} initialMode={searchParams.mode === 'manage' ? 'manage' : searchParams.mode === 'add' ? 'add' : 'book'} />
     </CalendarLayout>
   )
 }
