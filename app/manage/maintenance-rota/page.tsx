@@ -64,7 +64,7 @@ export default async function MaintenanceRotaPage({ searchParams }: { searchPara
             })}
           </nav>
         </SubPageHeader>
-        <div className="px-4 pb-10 lg:px-8">
+        <div className="stagger-in px-4 pb-10 lg:px-8">
           <h2 className="pb-2.5 font-display text-sm font-bold uppercase tracking-[0.1em] text-gl-you">
             {fromKey(day).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' })}
           </h2>

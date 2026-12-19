@@ -32,7 +32,7 @@ export default async function ManageBadgesPage() {
             </Link>
           }
         />
-        <div className="px-4 pb-10 lg:px-8">
+        <div className="stagger-in px-4 pb-10 lg:px-8">
           <BadgeManager badges={(badges ?? []) as Achievement[]} people={people ?? []} earned={counts} />
         </div>
       </div>

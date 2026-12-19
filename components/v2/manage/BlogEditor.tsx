@@ -2,11 +2,11 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Check, Trash2 } from 'lucide-react'
-import { cn } from '@/lib/utils'
+import { Trash2 } from 'lucide-react'
 import { Field, TextArea, TextInput } from '@/components/v2/ui/form'
 import { CoverArt } from '@/components/v2/ui/CoverArt'
 import type { BlogPost } from '@/types/database'
+import { ChoiceGroup } from '@/components/v2/ui/Choice'
 
 const AUDIENCES = [
   { key: 'visibleToStaff', label: 'Staff' },
@@ -85,26 +85,13 @@ export function BlogEditor({ post }: { post?: BlogPost }) {
 
       <div className="flex flex-col gap-2">
         <span className="text-sm font-semibold text-gl-fg">Who can read it</span>
-        <div className="flex flex-wrap gap-2">
-          {AUDIENCES.map(a => {
-            const on = audience[a.key]
-            return (
-              <button
-                key={a.key}
-                type="button"
-                aria-pressed={on}
-                onClick={() => setAudience(v => ({ ...v, [a.key]: !v[a.key] }))}
-                className={cn(
-                  'flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-sm font-semibold',
-                  on ? 'border-transparent bg-gl-fg text-gl-ink' : 'border-gl-hairline bg-gl-surface text-gl-fg'
-                )}
-              >
-                {on && <Check className="size-4" strokeWidth={3} />}
-                {a.label}
-              </button>
-            )
-          })}
-        </div>
+        <ChoiceGroup
+          multiple
+          label="Who can see it"
+          options={AUDIENCES.map(a => ({ value: a.key, label: a.label }))}
+          value={AUDIENCES.filter(a => audience[a.key]).map(a => a.key)}
+          onChange={keys => setAudience(v => Object.fromEntries(Object.keys(v).map(k => [k, keys.includes(k as (typeof AUDIENCES)[number]['key'])])) as typeof v)}
+        />
       </div>
 
       {error && <p className="text-[13px] text-gl-red">{error}</p>}

@@ -14,7 +14,7 @@ export default async function ManagementCalendarPage() {
       <HeaderAtmosphere variant="calendar" />
       <div className="relative mx-auto w-full max-w-[1100px]">
         <SubPageHeader title="Diary" kicker="Manage" backHref="/manage" backLabel="Back to Manage" accent="rgb(var(--rgb-bassment-violet))" />
-        <div className="px-4 pb-10 lg:px-8">
+        <div className="stagger-in px-4 pb-10 lg:px-8">
           <ManagementDiary
             isAdmin={user.role === 'admin'}
             meetings={meetings.map(m => ({ id: m.id, title: m.title, startsAt: m.startsAt, location: m.location }))}

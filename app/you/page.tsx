@@ -13,6 +13,7 @@ import {
   GraduationCap,
   MessageSquare,
   Search,
+  ShieldCheck,
   Wrench,
 } from 'lucide-react'
 import { requireAuth } from '@/lib/auth'
@@ -30,6 +31,7 @@ import { VENUES } from '@/components/v2/calendar/EventArt'
 import { LogOutButton } from '@/components/v2/you/LogOutButton'
 import { Column, Columns } from '@/components/v2/ui/Columns'
 import { HANDBOOK_BOOKS } from '@/lib/handbook/books'
+import { PopNumber } from '@/components/v2/ui/PopNumber'
 
 function tenure(createdAt: string) {
   const months = Math.floor((Date.now() - Date.parse(createdAt)) / (30.44 * 86_400_000))
@@ -191,7 +193,7 @@ export default async function YouPage() {
               <div className="grid grid-cols-4 gap-2 border-t border-gl-hairline pt-4">
                 {stats.map(s => (
                   <span key={s.label} className="flex flex-col">
-                    <span className="font-display text-[26px] font-black leading-7 text-gl-fg">{s.value}</span>
+                    <span className="font-display text-[26px] font-black leading-7 text-gl-fg"><PopNumber value={s.value} /></span>
                     <span className="text-xs text-gl-muted">{s.label}</span>
                   </span>
                 ))}
@@ -204,6 +206,15 @@ export default async function YouPage() {
             </div>
           </Column>
           <Column>
+            {/* Figma: You · with Safety & me (136:551). Contacts, documents and sign-offs join in phases 4 and 5. */}
+            <section>
+              <SectionLabel className="text-gl-red">Safety &amp; me</SectionLabel>
+              <Surface>
+                <ul className="divide-y divide-gl-hairline">
+                  <Row href="/you/privacy" icon={<ShieldCheck />} tone="bg-gl-red/[0.16] text-gl-red" label="Privacy & my data" value="What we keep and why" />
+                </ul>
+              </Surface>
+            </section>
             <section>
               <SectionLabel className="text-gl-you">Your stuff</SectionLabel>
               <Surface>

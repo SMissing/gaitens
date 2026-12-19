@@ -12,15 +12,24 @@ export const figuresSchema = z.object({
   payouts: z
     .array(z.object({ amountPence: pence, note: z.string().trim().min(1, 'Say what each cash out was for').max(120) }))
     .max(200),
-  tillCashPence: pence,
-  tillCardPence: pence,
 })
 
+/** A venue's Cash taken and Card taken for a trading day */
+export const takingsSchema = z.object({ cashPence: pence, cardPence: pence })
+
+const venueSchema = z.enum(CASH_UP_VENUES as [Venue, ...Venue[]])
+const tradingDateSchema = z.string().refine(isDateKey, 'Pick the date')
+
 export const submitSchema = figuresSchema.extend({
-  venue: z.enum(CASH_UP_VENUES as [Venue, ...Venue[]]),
+  venue: venueSchema,
   tillId: z.string().uuid(),
-  tradingDate: z.string().refine(isDateKey, 'Pick the date'),
+  tradingDate: tradingDateSchema,
+  /** Sent by whoever is first to cash up at this venue on this day */
+  takings: takingsSchema.optional(),
   replaceId: z.string().uuid().optional(),
 })
+
+/** A manager putting in or correcting a venue's takings */
+export const takingsPutSchema = takingsSchema.extend({ venue: venueSchema, tradingDate: tradingDateSchema })
 
 export type SubmitBody = z.infer<typeof submitSchema>

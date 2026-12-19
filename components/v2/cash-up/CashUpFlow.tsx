@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { ArrowLeft, ArrowRight, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { DENOMINATIONS, countedPence, differencePence, formatPence, isOwnEarlierSend, longDay, type Counts, type Venue } from '@/lib/v2/cash-up'
+import { DENOMINATIONS, VENUE_LABEL, countedPence, formatPence, isOwnEarlierSend, longDay, type Counts, type Venue, type VenueDayStatus } from '@/lib/v2/cash-up'
 import type { Till } from '@/types/database'
 import { MoneyField, StepTitle, resultWords } from './parts'
 import { WhereStep, WhenStep, type Existing } from './steps/WhereWhen'
@@ -12,12 +12,23 @@ import { DenominationStep } from './steps/DenominationStep'
 import { LinesStep, type MoneyLine } from './steps/LinesStep'
 import { ReviewStep } from './steps/ReviewStep'
 
-type StepId = 'where' | 'when' | 'float' | `coin:${string}` | 'receipts' | 'payouts' | 'till' | 'review'
+type StepId = 'where' | 'when' | 'takings' | 'float' | `coin:${string}` | 'receipts' | 'payouts' | 'review'
 
-const STEPS: StepId[] = ['where', 'when', 'float', ...DENOMINATIONS.map(d => `coin:${d.key}` as const), 'receipts', 'payouts', 'till', 'review']
+/** 'takings' is skipped when someone has already put in the venue's cash and card taken for that day */
+const STEPS: StepId[] = ['where', 'when', 'takings', 'float', ...DENOMINATIONS.map(d => `coin:${d.key}` as const), 'receipts', 'payouts', 'review']
+const TAKINGS_STEP = STEPS.indexOf('takings')
+
+/** The venue's Cash and Card taken for the day, as already put in by someone */
+interface VenueTakings {
+  cashPence: number
+  cardPence: number
+  createdByName: string
+}
 const FIRST_COIN = STEPS.indexOf(`coin:${DENOMINATIONS[0].key}`)
 
 interface Draft {
+  /** Drafts from before cash and card moved to the venue are dropped */
+  v: 2
   step: number
   venue: Venue | null
   tillId: string | null
@@ -26,8 +37,9 @@ interface Draft {
   counts: Counts
   receipts: MoneyLine[]
   payouts: MoneyLine[]
-  tillCashPence: number | null
-  tillCardPence: number | null
+  /** The venue's takings, typed here only if nobody had put them in for this venue and day */
+  cashTakenPence: number | null
+  cardTakenPence: number | null
   replacing: boolean
   /** When send was first pressed for this till and day; spots a send whose answer was lost */
   firstTriedAt?: number | null
@@ -38,6 +50,7 @@ const DRAFT_MAX_AGE_MS = 36 * 60 * 60 * 1000
 
 function blankDraft(venues: Venue[]): Draft {
   return {
+    v: 2,
     step: 0,
     venue: venues.length === 1 ? venues[0] : null,
     tillId: null,
@@ -46,8 +59,8 @@ function blankDraft(venues: Venue[]): Draft {
     counts: {},
     receipts: [],
     payouts: [],
-    tillCashPence: null,
-    tillCardPence: null,
+    cashTakenPence: null,
+    cardTakenPence: null,
     replacing: false,
     firstTriedAt: null,
     savedAt: Date.now(),
@@ -90,9 +103,33 @@ function Confetti() {
   )
 }
 
+/** After sending: the venue's result once every till is in, or how many are in so far */
+function VenueDayResult({ venue, status }: { venue: Venue; status: VenueDayStatus }) {
+  if (status.differencePence != null) {
+    return (
+      <>
+        <p className={cn('font-display text-[40px] font-black uppercase leading-[44px]', status.differencePence < 0 ? 'text-gl-red' : 'text-gl-green')}>
+          {resultWords(status.differencePence)}
+        </p>
+        <p className="text-[15px] text-gl-muted">
+          {VENUE_LABEL[venue]}: all {status.tillsTotal} till{status.tillsTotal === 1 ? '' : 's'} in
+        </p>
+      </>
+    )
+  }
+  return (
+    <>
+      <p className="font-display text-[40px] font-black uppercase leading-[44px] text-gl-fg">
+        {status.tillsIn} of {status.tillsTotal} tills in
+      </p>
+      <p className="max-w-[320px] text-[15px] text-gl-muted">{VENUE_LABEL[venue]}’s up or down shows once every till is counted.</p>
+    </>
+  )
+}
+
 /**
- * The cash up, one full-screen card per step: where → when → float → 1p … £50 → receipts →
- * other cash out → what the till says → review. Kept on the phone as it goes, so a closed tab carries on.
+ * The cash up, one full-screen card per step: where → when → the venue's cash and card taken (first
+ * till of the venue's day only) → float → 1p … £50 → receipts → other cash out → review. Kept on the phone as it goes, so a closed tab carries on.
  */
 export function CashUpFlow({
   userId,
@@ -116,10 +153,12 @@ export function CashUpFlow({
   const [resume, setResume] = useState<Draft | null>(null)
   const [loaded, setLoaded] = useState(false)
   const [existing, setExisting] = useState<Existing | null | undefined>(null)
+  /** undefined while checking */
+  const [venueTakings, setVenueTakings] = useState<VenueTakings | null | undefined>(null)
   const [blocked, setBlocked] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [done, setDone] = useState<{ difference: number } | null>(null)
+  const [done, setDone] = useState<{ venueDay: VenueDayStatus | null } | null>(null)
   const scroller = useRef<HTMLDivElement>(null)
 
   // Pick up a saved draft once, on the phone only
@@ -127,7 +166,7 @@ export function CashUpFlow({
     try {
       const raw = localStorage.getItem(storageKey)
       const saved = raw ? (JSON.parse(raw) as Draft) : null
-      if (saved && Date.now() - saved.savedAt < DRAFT_MAX_AGE_MS && (saved.step > 0 || saved.tillId)) {
+      if (saved && saved.v === 2 && Date.now() - saved.savedAt < DRAFT_MAX_AGE_MS && (saved.step > 0 || saved.tillId)) {
         // Drop anything that no longer exists (a retired till, a venue taken away)
         const tillOk = saved.tillId && tills.some(t => t.id === saved.tillId && t.venue === saved.venue)
         if (saved.venue && venues.includes(saved.venue) && tillOk) setResume(saved)
@@ -152,15 +191,28 @@ export function CashUpFlow({
   const stepId = STEPS[draft.step]
   const till = tills.find(t => t.id === draft.tillId) ?? null
 
-  // Is this till and day already done? Asked whenever either changes.
+  // Is this till and day already done, and are the venue's takings in? Asked whenever either changes.
   useEffect(() => {
-    if (!draft.tillId || !draft.tradingDate) return setExisting(null)
+    if (!draft.tillId || !draft.tradingDate) {
+      setExisting(null)
+      setVenueTakings(null)
+      return
+    }
     let live = true
     setExisting(undefined)
+    setVenueTakings(undefined)
     fetch(`/api/cash-up/exists?tillId=${draft.tillId}&date=${draft.tradingDate}`)
-      .then(r => (r.ok ? r.json() : { existing: null }))
-      .then(d => live && setExisting(d.existing ?? null))
-      .catch(() => live && setExisting(null))
+      .then(r => (r.ok ? r.json() : { existing: null, takings: null }))
+      .then(d => {
+        if (!live) return
+        setExisting(d.existing ?? null)
+        setVenueTakings(d.takings ?? null)
+      })
+      .catch(() => {
+        if (!live) return
+        setExisting(null)
+        setVenueTakings(null)
+      })
     return () => {
       live = false
     }
@@ -183,23 +235,33 @@ export function CashUpFlow({
       case 'when':
         if (!draft.tradingDate) return 'Pick the date'
         if (draft.tradingDate > today) return 'That date hasn’t happened yet'
-        if (existing === undefined) return 'Checking…'
+        if (existing === undefined || venueTakings === undefined) return 'Checking…'
         if (existing && !draft.replacing) return isManager ? 'Already done: replace it or pick another day' : 'Already done for this day'
         return null
       case 'float':
         return draft.floatPence == null ? 'Put in the float' : null
-      case 'till':
-        return draft.tillCashPence == null || draft.tillCardPence == null ? 'Put in both till totals' : null
+      case 'takings':
+        return draft.cashTakenPence == null || draft.cardTakenPence == null ? 'Put in cash and card taken' : null
       default:
         return blocked
     }
   }
   const holdReason = canGoOn()
 
-  const go = (step: number) => update({ step: Math.max(0, Math.min(STEPS.length - 1, step)) })
-  const next = () => !holdReason && go(draft.step + 1)
-  const back = () => go(draft.step - 1)
-  const goTo = (s: 'where' | 'when' | 'float' | 'coins' | 'receipts' | 'payouts' | 'till') => go(s === 'coins' ? FIRST_COIN : STEPS.indexOf(s))
+  const askTakings = venueTakings === null
+  const go = (step: number, dir: 1 | -1 = 1) => {
+    let to = Math.max(0, Math.min(STEPS.length - 1, step))
+    if (to === TAKINGS_STEP && !askTakings) to += dir
+    update({ step: to })
+  }
+  const next = () => !holdReason && go(draft.step + 1, 1)
+  const back = () => go(draft.step - 1, -1)
+  const goTo = (s: 'where' | 'when' | 'takings' | 'float' | 'coins' | 'receipts' | 'payouts') => go(s === 'coins' ? FIRST_COIN : STEPS.indexOf(s))
+
+  // Resumed on the takings step but someone has put them in since: move on
+  useEffect(() => {
+    if (stepId === 'takings' && venueTakings) setDraft(d => ({ ...d, step: TAKINGS_STEP + 1 }))
+  }, [stepId, venueTakings])
 
   // Swipe between coin cards
   const touch = useRef<{ x: number; y: number } | null>(null)
@@ -218,7 +280,8 @@ export function CashUpFlow({
   }
 
   async function submit() {
-    if (!draft.venue || !draft.tillId || !draft.tradingDate || draft.floatPence == null || draft.tillCashPence == null || draft.tillCardPence == null) return
+    if (!draft.venue || !draft.tillId || !draft.tradingDate || draft.floatPence == null) return
+    const sendTakings = askTakings && draft.cashTakenPence != null && draft.cardTakenPence != null
     setBusy(true)
     setError(null)
     const firstTriedAt = draft.firstTriedAt ?? Date.now()
@@ -234,8 +297,7 @@ export function CashUpFlow({
         counts: draft.counts,
         receipts: draft.receipts.map(l => ({ amountPence: l.amountPence, note: l.note || null })),
         payouts: draft.payouts,
-        tillCashPence: draft.tillCashPence,
-        tillCardPence: draft.tillCardPence,
+        ...(sendTakings ? { takings: { cashPence: draft.cashTakenPence, cardPence: draft.cardTakenPence } } : {}),
         ...(draft.replacing && existing ? { replaceId: existing.id } : {}),
       }),
     }).catch(() => null)
@@ -256,20 +318,26 @@ export function CashUpFlow({
       }
     } else {
       setBusy(false)
+      if (res?.status === 400 && data?.needTakings) {
+        // Nobody has put the venue's takings in after all: ask for them
+        setVenueTakings(null)
+        update({ step: TAKINGS_STEP })
+        return
+      }
       if (!res?.ok) return setError(data?.error ?? 'That didn’t send. Check your signal and try again; nothing is lost.')
     }
     try {
       localStorage.removeItem(storageKey)
     } catch {}
-    setDone({
-      difference: differencePence({
-        floatPence: draft.floatPence,
-        counts: draft.counts,
-        receipts: draft.receipts.map(l => l.amountPence),
-        payouts: draft.payouts.map(l => l.amountPence),
-        tillCashPence: draft.tillCashPence,
-      }),
-    })
+    let venueDay = (data?.venueDay ?? null) as VenueDayStatus | null
+    if (!venueDay && res?.status === 409) {
+      // Our earlier send got through: ask where the venue's day is now
+      venueDay = await fetch(`/api/cash-up/venue-day?venue=${draft.venue}&date=${draft.tradingDate}`)
+        .then(r => (r.ok ? r.json() : null))
+        .then(d => d?.venueDay ?? null)
+        .catch(() => null)
+    }
+    setDone({ venueDay })
   }
 
   function startAgain() {
@@ -279,6 +347,7 @@ export function CashUpFlow({
     setResume(null)
     setDone(null)
     setExisting(null)
+    setVenueTakings(null)
     setDraft(blankDraft(venues))
   }
 
@@ -320,9 +389,7 @@ export function CashUpFlow({
               <p className="pt-4 text-[17px] text-gl-muted">
                 {till?.name} · {draft.tradingDate ? longDay(draft.tradingDate) : ''}
               </p>
-              <p className={cn('font-display text-[40px] font-black uppercase leading-[44px]', done.difference < 0 ? 'text-gl-red' : 'text-gl-green')}>
-                {resultWords(done.difference)}
-              </p>
+              {done.venueDay && draft.venue && <VenueDayResult venue={draft.venue} status={done.venueDay} />}
               <p className="max-w-[320px] text-[15px] text-gl-muted">Nice one. It’s saved and the managers can see it.</p>
               <div className="mt-4 flex w-full flex-col gap-2.5">
                 <button type="button" onClick={startAgain} className="rounded-[14px] bg-gl-yellow px-4 py-[15px] text-base font-semibold text-gl-ink">
@@ -362,7 +429,7 @@ export function CashUpFlow({
                   tills={tills}
                   venue={draft.venue}
                   tillId={draft.tillId}
-                  onVenue={v => update({ venue: v, tillId: null, replacing: false, firstTriedAt: null })}
+                  onVenue={v => update({ venue: v, tillId: null, replacing: false, firstTriedAt: null, cashTakenPence: null, cardTakenPence: null })}
                   onTill={id =>
                     update({
                       tillId: id,
@@ -382,9 +449,18 @@ export function CashUpFlow({
                   existing={existing}
                   isManager={isManager}
                   replacing={draft.replacing}
-                  onDate={d => update({ tradingDate: d, replacing: false, firstTriedAt: null })}
+                  onDate={d => update({ tradingDate: d, replacing: false, firstTriedAt: null, cashTakenPence: null, cardTakenPence: null })}
                   onReplace={r => update({ replacing: r })}
                 />
+              )}
+              {stepId === 'takings' && draft.venue && draft.tradingDate && (
+                <div className="flex flex-col gap-4">
+                  <StepTitle kicker={`${VENUE_LABEL[draft.venue]} · ${longDay(draft.tradingDate)}`} title={`What did ${VENUE_LABEL[draft.venue]} take?`}>
+                    The whole venue’s cash and card, off the end-of-day report. You’re the first to cash up here for this day, so it’s only asked once.
+                  </StepTitle>
+                  <MoneyField label="Cash taken" value={draft.cashTakenPence} onChange={p => update({ cashTakenPence: p })} />
+                  <MoneyField label="Card taken" value={draft.cardTakenPence} onChange={p => update({ cardTakenPence: p })} />
+                </div>
               )}
               {stepId === 'float' && (
                 <div className="flex flex-col">
@@ -424,16 +500,7 @@ export function CashUpFlow({
                 <LinesStep kind="receipt" lines={draft.receipts} onChange={l => update({ receipts: l })} onBlocked={setBlocked} />
               )}
               {stepId === 'payouts' && <LinesStep kind="payout" lines={draft.payouts} onChange={l => update({ payouts: l })} onBlocked={setBlocked} />}
-              {stepId === 'till' && (
-                <div className="flex flex-col gap-4">
-                  <StepTitle kicker="Nearly there" title="What does the till say?">
-                    Read these off the till’s end-of-day report.
-                  </StepTitle>
-                  <MoneyField label="Cash" value={draft.tillCashPence} onChange={p => update({ tillCashPence: p })} />
-                  <MoneyField label="Card" value={draft.tillCardPence} onChange={p => update({ tillCardPence: p })} />
-                </div>
-              )}
-              {stepId === 'review' && draft.venue && till && draft.tradingDate && draft.floatPence != null && draft.tillCashPence != null && draft.tillCardPence != null && (
+              {stepId === 'review' && draft.venue && till && draft.tradingDate && draft.floatPence != null && (
                 <ReviewStep
                   data={{
                     venue: draft.venue,
@@ -443,8 +510,13 @@ export function CashUpFlow({
                     counts: draft.counts,
                     receipts: draft.receipts,
                     payouts: draft.payouts,
-                    tillCashPence: draft.tillCashPence,
-                    tillCardPence: draft.tillCardPence,
+                    takings: askTakings
+                      ? draft.cashTakenPence != null && draft.cardTakenPence != null
+                        ? { cashPence: draft.cashTakenPence, cardPence: draft.cardTakenPence, by: null }
+                        : null
+                      : venueTakings
+                        ? { cashPence: venueTakings.cashPence, cardPence: venueTakings.cardPence, by: venueTakings.createdByName }
+                        : null,
                     replacing: draft.replacing && !!existing,
                   }}
                   goTo={goTo}

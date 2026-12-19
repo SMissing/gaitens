@@ -30,7 +30,7 @@ export default async function ShoutoutsPage() {
             </Link>
           }
         />
-        <div className="flex flex-col gap-2.5 px-4 pb-10 lg:px-8">
+        <div className="stagger-in flex flex-col gap-2.5 px-4 pb-10 lg:px-8">
           {shoutouts.length === 0 ? (
             <Surface className="px-4 py-5 text-[15px] text-gl-muted">No shout-outs yet. Start one off.</Surface>
           ) : (

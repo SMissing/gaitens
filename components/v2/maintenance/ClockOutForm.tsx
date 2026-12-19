@@ -10,6 +10,7 @@ import { JOB_VENUES, jobVenueOf, type JobVenue, type ShiftJobInput } from '@/lib
 import { VENUES } from '@/components/v2/calendar/EventArt'
 import { TextArea, TextInput } from '@/components/v2/ui/form'
 import { getLocation } from './ShiftCard'
+import { ChoiceGroup } from '@/components/v2/ui/Choice'
 
 type Line = { key: number; venue: JobVenue | null; text: string }
 
@@ -103,7 +104,7 @@ export function ClockOutForm({ jobs }: { jobs: FixRequest[] }) {
             <h2 className="font-display text-sm font-bold uppercase tracking-[0.1em] text-gl-green">Jobs done</h2>
             <span className="text-[13px] text-gl-muted">Tick what you finished</span>
           </div>
-          <div className="overflow-hidden rounded-[18px] border border-gl-hairline bg-gl-surface">
+          <div className="overflow-hidden rounded-[18px] gl-card bg-gl-surface">
             {jobs.map(j => {
               const on = done.has(j.id)
               return (
@@ -144,28 +145,18 @@ export function ClockOutForm({ jobs }: { jobs: FixRequest[] }) {
         </div>
         <div className="flex flex-col gap-2.5">
           {lines.map((l, i) => (
-            <div key={l.key} className="flex flex-col gap-2.5 rounded-[18px] border border-gl-hairline bg-gl-surface p-3">
+            <div key={l.key} className="flex flex-col gap-2.5 rounded-[18px] gl-card bg-gl-surface p-3">
               <div className="flex items-center gap-2">
-                <div className="flex flex-1 flex-wrap gap-1.5" role="group" aria-label={`Where was job ${i + 1}?`}>
-                  {JOB_VENUES.map(v => {
-                    const on = l.venue === v
-                    const src = sticker(v)
-                    return (
-                      <button
-                        key={v}
-                        type="button"
-                        aria-pressed={on}
-                        onClick={() => setLine(l.key, { venue: v })}
-                        className={cn(
-                          'flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[13px] font-semibold',
-                          on ? 'border-transparent bg-gl-fg text-gl-ink' : 'border-gl-hairline bg-white/[0.03] text-gl-fg'
-                        )}
-                      >
-                        {src && <img src={src} alt="" width={14} height={14} className="size-3.5 max-w-none" />}
-                        {v}
-                      </button>
-                    )
-                  })}
+                <div className="min-w-0 flex-1">
+                  <ChoiceGroup
+                    label={`Where was job ${i + 1}?`}
+                    options={JOB_VENUES.map(v => {
+                      const src = sticker(v)
+                      return { value: v, label: v, icon: src ? <img src={src} alt="" width={14} height={14} className="size-3.5 max-w-none" /> : undefined }
+                    })}
+                    value={l.venue}
+                    onChange={v => setLine(l.key, { venue: v })}
+                  />
                 </div>
                 <button
                   type="button"

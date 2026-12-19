@@ -113,7 +113,7 @@ export function LinesStep({
           <>
             <ul className="flex flex-col gap-2">
               {lines.map((l, i) => (
-                <li key={i} className="cu-pop flex items-center gap-3 rounded-[14px] border border-gl-hairline bg-gl-surface px-3.5 py-3">
+                <li key={i} className="cu-pop flex items-center gap-3 rounded-[14px] gl-card bg-gl-surface px-3.5 py-3">
                   <Icon className="size-5 shrink-0 text-gl-muted" />
                   <span className="min-w-0 flex-1 truncate text-[15px] text-gl-fg">{l.note || 'Receipt'}</span>
                   <span className="shrink-0 font-semibold tabular-nums text-gl-fg">{formatPence(l.amountPence)}</span>

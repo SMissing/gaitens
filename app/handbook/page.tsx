@@ -110,7 +110,7 @@ export default async function HandbookPage({
           accent={PINK}
           compact
         />
-        <div className="px-4 pb-10 lg:px-8">
+        <div className="stagger-in px-4 pb-10 lg:px-8">
           <HandbookSearch index={index}>
             <div className="flex flex-col gap-6">
               {books.map(b => (

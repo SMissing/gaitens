@@ -3,11 +3,11 @@
 import { useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Search, X } from 'lucide-react'
-import { cn } from '@/lib/utils'
 import { SHOUTOUT_REASONS, type ShoutoutReason } from '@/lib/v2/shoutout-reasons'
 import { ROLE_LABEL } from '@/lib/v2/format'
 import { Avatar } from '@/components/v2/ui/primitives'
 import { Field, TextArea } from '@/components/v2/ui/form'
+import { ChoiceGroup } from '@/components/v2/ui/Choice'
 
 export interface Teammate {
   id: string
@@ -53,7 +53,7 @@ export function ShoutoutForm({ team }: { team: Teammate[] }) {
       <div className="flex flex-col gap-2">
         <span className="text-sm font-semibold text-gl-fg">Who for?</span>
         {to ? (
-          <div className="flex items-center gap-3 rounded-2xl border border-gl-hairline bg-gl-surface p-3">
+          <div className="flex items-center gap-3 rounded-2xl gl-card bg-gl-surface p-3">
             <Avatar name={to.name} className="size-9 text-xs" />
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="truncate text-base font-semibold text-gl-fg">{to.name}</span>
@@ -78,7 +78,7 @@ export function ShoutoutForm({ team }: { team: Teammate[] }) {
               />
             </label>
             {matches.length > 0 && (
-              <ul className="overflow-hidden rounded-[14px] border border-gl-hairline bg-gl-surface">
+              <ul className="overflow-hidden rounded-[14px] gl-card bg-gl-surface">
                 {matches.map(t => (
                   <li key={t.id}>
                     <button
@@ -103,22 +103,13 @@ export function ShoutoutForm({ team }: { team: Teammate[] }) {
 
       <div className="flex flex-col gap-2">
         <span className="text-sm font-semibold text-gl-fg">For being…</span>
-        <div className="flex flex-wrap gap-2">
-          {SHOUTOUT_REASONS.map(r => (
-            <button
-              key={r}
-              type="button"
-              aria-pressed={reason === r}
-              onClick={() => setReason(reason === r ? null : r)}
-              className={cn(
-                'rounded-full border px-3.5 py-2 text-sm font-semibold transition-colors',
-                reason === r ? 'border-transparent bg-gl-fg text-gl-ink' : 'border-gl-hairline bg-gl-surface text-gl-fg hover:bg-gl-raised'
-              )}
-            >
-              {r}
-            </button>
-          ))}
-        </div>
+        <ChoiceGroup
+          label="For being…"
+          options={SHOUTOUT_REASONS.map(r => ({ value: r, label: r }))}
+          value={reason}
+          onChange={setReason}
+          onClear={() => setReason(null)}
+        />
       </div>
 
       <Field label="Message">

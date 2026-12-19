@@ -10,12 +10,7 @@ import { VENUES } from '@/components/v2/calendar/EventArt'
 import { Sheet } from '@/components/v2/ui/Sheet'
 import { Surface } from '@/components/v2/ui/primitives'
 import { Field, TextArea, TextInput, ToggleRow } from '@/components/v2/ui/form'
-
-const chip = (on: boolean) =>
-  cn(
-    'flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-sm font-semibold',
-    on ? 'border-transparent bg-gl-fg text-gl-ink' : 'border-gl-hairline bg-gl-surface text-gl-fg'
-  )
+import { ChoiceGroup } from '@/components/v2/ui/Choice'
 
 function JobForm({ job, onDone }: { job: WeeklyJob | null; onDone: () => void }) {
   const router = useRouter()
@@ -54,27 +49,24 @@ function JobForm({ job, onDone }: { job: WeeklyJob | null; onDone: () => void })
       </Field>
       <div className="flex flex-col gap-2">
         <span className="text-sm font-semibold text-gl-fg">Where?</span>
-        <div className="flex flex-wrap gap-2">
-          <button type="button" aria-pressed={venue == null} onClick={() => setVenue(null)} className={chip(venue == null)}>
-            All venues
-          </button>
-          {VENUES.map(v => (
-            <button key={v.key} type="button" aria-pressed={venue === v.name} onClick={() => setVenue(v.name)} className={chip(venue === v.name)}>
-              <img src={v.sticker} alt="" width={16} height={16} className="size-4 max-w-none" />
-              {v.name}
-            </button>
-          ))}
-        </div>
+        <ChoiceGroup
+          label="Where?"
+          options={[
+            { value: '__all', label: 'All venues' },
+            ...VENUES.map(v => ({ value: v.name, label: v.name, icon: <img src={v.sticker} alt="" width={16} height={16} className="size-4 max-w-none" /> })),
+          ]}
+          value={venue ?? '__all'}
+          onChange={v => setVenue(v === '__all' ? null : v)}
+        />
       </div>
       <div className="flex flex-col gap-2">
         <span className="text-sm font-semibold text-gl-fg">Due every</span>
-        <div className="flex flex-wrap gap-2">
-          {WEEKDAYS.map((d, i) => (
-            <button key={d} type="button" aria-pressed={weekday === i + 1} onClick={() => setWeekday(i + 1)} className={chip(weekday === i + 1)}>
-              {d.slice(0, 3)}
-            </button>
-          ))}
-        </div>
+        <ChoiceGroup
+          label="Due every"
+          options={WEEKDAYS.map((d, i) => ({ value: String(i + 1), label: d.slice(0, 3) }))}
+          value={String(weekday)}
+          onChange={v => setWeekday(Number(v))}
+        />
       </div>
       <Field label="Notes" hint="Optional. What to check, where the kit is.">
         <TextArea value={notes} onChange={e => setNotes(e.target.value)} rows={2} maxLength={1000} />

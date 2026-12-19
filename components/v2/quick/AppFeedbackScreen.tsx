@@ -6,8 +6,9 @@ import { HelpCircle, Lightbulb, Send, Wrench, type LucideIcon } from 'lucide-rea
 import { cn } from '@/lib/utils'
 import { Sheet } from '@/components/v2/ui/Sheet'
 import { Surface } from '@/components/v2/ui/primitives'
-import { Field, TextArea, TextInput } from '@/components/v2/ui/form'
+import { TextArea, TextInput } from '@/components/v2/ui/form'
 import type { AppFeedback, AppFeedbackAdminStatus, AppFeedbackCategory } from '@/types/database'
+import { ChoiceGroup } from '@/components/v2/ui/Choice'
 
 const CATEGORIES: { key: AppFeedbackCategory; label: string; icon: LucideIcon }[] = [
   { key: 'issue', label: 'Bug', icon: Wrench },
@@ -58,28 +59,20 @@ function FeedbackDetail({ item, canReply, onDone }: { item: AppFeedback; canRepl
       </p>
       <p className="whitespace-pre-line text-[15px] leading-[22px] text-gl-muted">{item.description}</p>
       {!canReply && item.adminComment && (
-        <div className="rounded-[14px] border border-gl-hairline bg-gl-surface p-3.5">
+        <div className="rounded-[14px] gl-card bg-gl-surface p-3.5">
           <p className="pb-1 text-xs font-semibold text-gl-subtle">Reply from IT</p>
           <p className="text-sm text-gl-fg">{item.adminComment}</p>
         </div>
       )}
       {canReply && (
         <>
-          <div className="flex flex-wrap gap-2 pt-2">
-            {(Object.keys(STATUS) as AppFeedbackAdminStatus[]).map(s => (
-              <button
-                key={s}
-                type="button"
-                aria-pressed={status === s}
-                onClick={() => setStatus(s)}
-                className={cn(
-                  'rounded-full border px-3 py-1.5 text-[13px] font-semibold',
-                  status === s ? 'border-transparent bg-gl-fg text-gl-ink' : 'border-gl-hairline bg-gl-surface text-gl-fg'
-                )}
-              >
-                {STATUS[s].label}
-              </button>
-            ))}
+          <div className="pt-2">
+            <ChoiceGroup
+              label="Status"
+              options={(Object.keys(STATUS) as AppFeedbackAdminStatus[]).map(s => ({ value: s, label: STATUS[s].label }))}
+              value={status}
+              onChange={setStatus}
+            />
           </div>
           <TextArea value={comment} onChange={e => setComment(e.target.value)} rows={3} placeholder="Reply (optional)" aria-label="Reply" />
           {error && <p className="text-[13px] text-gl-red">That didn&apos;t save. Try again.</p>}
@@ -139,23 +132,12 @@ export function AppFeedbackScreen({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex gap-2">
-        {CATEGORIES.map(({ key, label, icon: Icon }) => (
-          <button
-            key={key}
-            type="button"
-            aria-pressed={category === key}
-            onClick={() => setCategory(key)}
-            className={cn(
-              'flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-sm font-semibold transition-colors',
-              category === key ? 'border-transparent bg-gl-fg text-gl-ink' : 'border-gl-hairline bg-gl-surface text-gl-fg'
-            )}
-          >
-            <Icon className="size-4" />
-            {label}
-          </button>
-        ))}
-      </div>
+      <ChoiceGroup
+        label="What kind of feedback"
+        options={CATEGORIES.map(({ key, label, icon: Icon }) => ({ value: key, label, icon: <Icon /> }))}
+        value={category}
+        onChange={setCategory}
+      />
 
       <Surface className="flex flex-col gap-2 rounded-[20px] p-4">
         <TextInput

@@ -58,7 +58,7 @@ export function Sheet({
   return (
     <AnimatePresence>
       {open && (
-        <div className="fixed inset-0 z-[60] flex items-end justify-center lg:items-center lg:p-6">
+        <div data-sheet className="fixed inset-0 z-[60] flex items-end justify-center lg:items-center lg:p-6">
           <motion.div
             className="absolute inset-0 bg-black/60"
             initial={{ opacity: 0 }}

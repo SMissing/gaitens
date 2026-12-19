@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import { Ban, Camera } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Field, TextInput } from '@/components/v2/ui/form'
+import { ChoiceGroup } from '@/components/v2/ui/Choice'
 
 const REASONS = ['Violence', 'Theft', 'Abuse to staff', 'Drugs', 'Other']
 const LENGTHS = [
@@ -80,19 +81,7 @@ export function BarForm() {
 
       <div className="flex flex-col gap-2">
         <span className="text-sm font-semibold text-gl-fg">Reason</span>
-        <div className="flex flex-wrap gap-2">
-          {REASONS.map(r => (
-            <button
-              key={r}
-              type="button"
-              aria-pressed={reason === r}
-              onClick={() => setReason(r)}
-              className={cn('rounded-full border px-3.5 py-2 text-sm font-semibold', reason === r ? 'border-transparent bg-gl-fg text-gl-ink' : 'border-gl-hairline bg-gl-surface text-gl-fg')}
-            >
-              {r}
-            </button>
-          ))}
-        </div>
+        <ChoiceGroup label="Reason" options={REASONS.map(r => ({ value: r, label: r }))} value={reason} onChange={setReason} />
         {reason === 'Other' && <TextInput value={other} onChange={e => setOther(e.target.value)} maxLength={300} placeholder="What happened?" aria-label="Reason" />}
       </div>
 

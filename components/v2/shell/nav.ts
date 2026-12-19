@@ -1,4 +1,5 @@
 import {
+  Ban,
   BadgeCheck,
   CalendarDays,
   Camera,
@@ -63,6 +64,13 @@ export interface QuickAction {
 
 // Figma: Quick actions sheet (99:1699). Only actions that exist today are listed.
 const ALL_QUICK_ACTIONS: QuickAction[] = [
+  {
+    label: 'Log a refusal',
+    description: 'Refused a sale or entry? Three taps.',
+    href: '/log/refusal',
+    icon: Ban,
+    tone: 'bg-gl-you/[0.16] text-gl-you',
+  },
   {
     label: 'Scan a Checkpoint',
     description: 'Scan a QR code at the check stations.',

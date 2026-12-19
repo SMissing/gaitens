@@ -4,6 +4,7 @@ import { Award, CalendarDays, GraduationCap, Star } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { ProgressBar, SectionLabel, Surface } from '@/components/v2/ui/primitives'
 import type { HomeData } from '@/lib/v2/home-data'
+import { PopNumber } from '@/components/v2/ui/PopNumber'
 
 function StatTile({
   href,
@@ -28,7 +29,7 @@ function StatTile({
           {label}
         </span>
         <span className="flex flex-col">
-          <span className="font-display text-4xl font-black tracking-[-0.01em] text-gl-fg">{value}</span>
+          <span className="font-display text-4xl font-black tracking-[-0.01em] text-gl-fg"><PopNumber value={value} /></span>
           <span className="text-xs text-gl-subtle">{sub}</span>
         </span>
         <span className="mt-auto">{children}</span>

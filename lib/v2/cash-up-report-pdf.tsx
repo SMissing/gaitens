@@ -1,6 +1,6 @@
 import { Document, Font, Page, StyleSheet, Text, View, renderToBuffer } from '@react-pdf/renderer'
 import { COMPANY } from '@/lib/v2/training-record-pdf'
-import { DENOMINATIONS, VENUE_LABEL, VERDICT_LABEL, cashUpReference, formatPence, shortDay, stockLineValue, type Venue } from '@/lib/v2/cash-up'
+import { DENOMINATIONS, VENUE_LABEL, VERDICT_LABEL, cashUpReference, formatPence, shortDay, stockLineValue, venueDayProgress, type Venue } from '@/lib/v2/cash-up'
 import type { CashUpReport } from '@/lib/v2/cash-up-data'
 
 /**
@@ -73,8 +73,8 @@ const s = StyleSheet.create({
   pageNumber: { position: 'absolute', bottom: 22, right: 40, fontSize: 7.5, color: MUTED },
 })
 
-/** Date, venue/till, by, counted, receipts, cash out, float, till cash, card, difference */
-const CU_COLS = [50, 0, 62, 50, 44, 44, 44, 50, 50, 50]
+/** Date, venue, tills in, tills' cash, cash taken, card taken, up/down */
+const CU_COLS = [60, 0, 56, 74, 74, 74, 66]
 const cuCol = (i: number) => (CU_COLS[i] === 0 ? { flexGrow: 1, flexShrink: 1, flexBasis: 0 } : { width: CU_COLS[i] })
 /** Item, qty, unit price, value, note */
 const ST_COLS = [140, 50, 66, 66, 0]
@@ -90,7 +90,7 @@ function Line({ label, value, bold }: { label: string; value: string; bold?: boo
 }
 
 function ReportPdf({ report, issued, by }: { report: CashUpReport; issued: string; by: string }) {
-  const { totals, cashUps, stock, limits } = report
+  const { totals, cashUps, days, stock, limits } = report
   const place = venueName(report.venue)
   const allVenues = report.venue === 'all'
   const period = report.from === report.to ? shortDay(report.from) : `${shortDay(report.from)} – ${shortDay(report.to)}`
@@ -98,9 +98,9 @@ function ReportPdf({ report, issued, by }: { report: CashUpReport; issued: strin
   const details: [string, string][] = [
     ['Venue', place],
     ['Period covered', period],
-    ['Cash ups', String(cashUps.length)],
-    ['Till cash taken', money(totals.tillCashPence)],
-    ['Card taken', money(totals.tillCardPence)],
+    ['Tills counted', String(cashUps.length)],
+    ['Cash taken', money(totals.cashTakenPence)],
+    ['Card taken', money(totals.cardTakenPence)],
     ['Cash counted', money(totals.countedPence)],
   ]
 
@@ -161,41 +161,45 @@ function ReportPdf({ report, issued, by }: { report: CashUpReport; issued: strin
             <Text style={s.sectionTitle}>Cash ups</Text>
             <Text style={s.sectionCount}>+ up / - down</Text>
           </View>
-          {cashUps.length === 0 ? (
+          {days.length === 0 ? (
             <Text style={s.empty}>No cash ups in this period.</Text>
           ) : (
             <>
               <View style={s.thead} fixed>
-                {['Date', allVenues ? 'Venue · till' : 'Till', 'Counted by', 'Counted', 'Receipts', 'Cash out', 'Float', 'Till cash', 'Card', 'Up/down'].map((h, i) => (
-                  <Text key={h} style={[s.th, cuCol(i), i >= 3 ? s.num : {}]}>
-                    {h}
+                {['Date', 'Venue', 'Tills in', 'Tills’ cash', 'Cash taken', 'Card taken', 'Up/down'].map((h, i) => (
+                  <Text key={h} style={[s.th, cuCol(i), i >= 2 ? s.num : {}]}>
+                    {h.replace('’', "'")}
                   </Text>
                 ))}
               </View>
-              {cashUps.map(c => (
-                <View key={c.id} style={s.row} wrap={false}>
-                  <Text style={[s.td, cuCol(0), s.bold]}>{dayLabel(c.tradingDate)}</Text>
-                  <Text style={[s.td, cuCol(1)]}>{allVenues ? `${VENUE_LABEL[c.venue as Venue]} · ${c.tillName}` : c.tillName}</Text>
-                  <Text style={[s.td, cuCol(2)]}>{c.createdByName}</Text>
-                  {[c.countedPence, c.receiptsPence, c.payoutsPence, c.floatPence, c.tillCashPence, c.tillCardPence].map((v, k) => (
-                    <Text key={k} style={[s.td, cuCol(k + 3), s.num]}>
-                      {money(v)}
-                    </Text>
-                  ))}
-                  <Text style={[s.td, cuCol(9), s.num, s.bold]}>{money(c.differencePence, true)}</Text>
-                </View>
-              ))}
+              {days.map(d => {
+                const progress = venueDayProgress(d, report.activeTills[d.venue] ?? [])
+                return (
+                  <View key={`${d.tradingDate}|${d.venue}`} style={s.row} wrap={false}>
+                    <Text style={[s.td, cuCol(0), s.bold]}>{dayLabel(d.tradingDate)}</Text>
+                    <Text style={[s.td, cuCol(1)]}>{VENUE_LABEL[d.venue]}</Text>
+                    <Text style={[s.td, cuCol(2), s.num]}>{`${progress.tillsIn} of ${progress.tillsTotal}`}</Text>
+                    <Text style={[s.td, cuCol(3), s.num]}>{money(d.tillsCashPence)}</Text>
+                    <Text style={[s.td, cuCol(4), s.num]}>{d.takings ? money(d.takings.cashPence) : 'Not in'}</Text>
+                    <Text style={[s.td, cuCol(5), s.num]}>{d.takings ? money(d.takings.cardPence) : 'Not in'}</Text>
+                    <Text style={[s.td, cuCol(6), s.num, s.bold]}>{d.differencePence == null ? '-' : money(d.differencePence, true)}</Text>
+                  </View>
+                )
+              })}
               <View style={s.totalRow} wrap={false}>
                 <Text style={[s.td, cuCol(0), s.bold]}>Total</Text>
                 <Text style={[s.td, cuCol(1)]} />
                 <Text style={[s.td, cuCol(2)]} />
-                {[totals.countedPence, totals.receiptsPence, totals.payoutsPence, totals.floatPence, totals.tillCashPence, totals.tillCardPence].map((v, k) => (
-                  <Text key={k} style={[s.td, cuCol(k + 3), s.num, s.bold]}>
-                    {money(v)}
-                  </Text>
-                ))}
-                <Text style={[s.td, cuCol(9), s.num, s.bold]}>{money(totals.cashDifferencePence, true)}</Text>
+                <Text style={[s.td, cuCol(3), s.num, s.bold]}>{money(days.reduce((t, d) => t + d.tillsCashPence, 0))}</Text>
+                <Text style={[s.td, cuCol(4), s.num, s.bold]}>{money(totals.cashTakenPence)}</Text>
+                <Text style={[s.td, cuCol(5), s.num, s.bold]}>{money(totals.cardTakenPence)}</Text>
+                <Text style={[s.td, cuCol(6), s.num, s.bold]}>{money(totals.cashDifferencePence, true)}</Text>
               </View>
+              {totals.missingTakings > 0 && (
+                <Text style={{ fontSize: 7.5, color: SOFT, marginTop: 4 }}>
+                  {`${totals.missingTakings} venue ${totals.missingTakings === 1 ? 'day has' : 'days have'} no cash taken recorded and ${totals.missingTakings === 1 ? 'is' : 'are'} left out of the up/down.`}
+                </Text>
+              )}
             </>
           )}
         </View>
@@ -250,7 +254,7 @@ function ReportPdf({ report, issued, by }: { report: CashUpReport; issued: strin
                 <View key={c.id} style={s.block} wrap={false}>
                   <View style={s.blockHead}>
                     <Text style={s.blockTitle}>{`${dayLabel(c.tradingDate)} · ${VENUE_LABEL[c.venue as Venue]} · ${c.tillName}`}</Text>
-                    <Text style={s.blockTitle}>{money(c.differencePence, true)}</Text>
+                    <Text style={s.blockTitle}>{money(c.differencePence)}</Text>
                   </View>
                   <View style={s.blockCols}>
                     <View style={s.blockCol}>
@@ -270,9 +274,7 @@ function ReportPdf({ report, issued, by }: { report: CashUpReport; issued: strin
                       <Line label="+ Receipts" value={money(c.receiptsPence)} />
                       <Line label="+ Cash out" value={money(c.payoutsPence)} />
                       <Line label="- Float" value={money(c.floatPence)} />
-                      <Line label="- Till cash" value={money(c.tillCashPence)} />
-                      <Line label="Up / down" value={money(c.differencePence, true)} bold />
-                      <Line label="Card" value={money(c.tillCardPence)} />
+                      <Line label="Cash from till" value={money(c.differencePence)} bold />
                       <Text style={{ fontSize: 7, color: MUTED, marginTop: 3 }}>
                         {`Counted by ${c.createdByName}${c.updatedAt ? `; corrected ${longDate(c.updatedAt)}` : ''}`}
                       </Text>
@@ -300,7 +302,7 @@ function ReportPdf({ report, issued, by }: { report: CashUpReport; issued: strin
         </View>
 
         <Text style={s.footer}>
-          {`Produced from the ${COMPANY} staff app on ${longDate(issued)}. Cash ups are counted by staff on the night; up/down = cash counted + receipts + other cash out - float - the till's cash total. Stock values are rough.`}
+          {`Produced from the ${COMPANY} staff app on ${longDate(issued)}. Tills are counted by staff on the night. Each till's cash = cash counted + receipts + other cash out - float; a venue's up/down for a day = its tills' cash - the venue's cash taken. Stock values are rough.`}
         </Text>
 
         <Text style={s.pageNumber} fixed render={({ pageNumber, totalPages }) => `Page ${pageNumber} of ${totalPages}`} />

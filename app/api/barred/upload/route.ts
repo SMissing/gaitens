@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireManager } from '@/lib/auth'
 import { createAdminClient, createServerClient } from '@/lib/db'
+import { BARRED_BUCKET } from '@/lib/v2/barred-photos'
 import { z } from 'zod'
 
 /** Far-future end date for permanent (life) bars — keeps them in the active list. */
@@ -102,6 +103,13 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Failed to upload image' }, { status: 500 })
     }
 
+    // V2: the private copy managers see through signed links (scripts/86). The public copy above
+    // stays until release because V1 shows barred photos by public URL.
+    const { error: privateError } = await createAdminClient()
+      .storage.from(BARRED_BUCKET)
+      .upload(fileName, buffer, { contentType: file.type, upsert: true })
+    if (privateError) console.error('Error saving private barred photo (public copy kept):', privateError)
+
     const { data: urlData } = supabase.storage.from(bucket).getPublicUrl(fileName)
     const imageUrl = urlData.publicUrl
 
@@ -134,6 +142,7 @@ export async function POST(request: NextRequest) {
       // Best-effort cleanup
       try {
         await supabase.storage.from(bucket).remove([fileName])
+        await createAdminClient().storage.from(BARRED_BUCKET).remove([fileName])
       } catch (e) {
         // ignore
       }

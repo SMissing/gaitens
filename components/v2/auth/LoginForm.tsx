@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useState, useEffect, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import { getPostLoginPath } from '@/lib/safe-return-url'
@@ -34,7 +35,7 @@ export function LoginForm({ fromQuery }: LoginFormProps) {
       const response = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userId }),
+        body: JSON.stringify({ userId, staffCode }),
       })
 
       if (!response.ok) {
@@ -241,7 +242,15 @@ export function LoginForm({ fromQuery }: LoginFormProps) {
         </button>
       </div>
 
-      <p className="text-center text-[13px] text-gl-subtle">Forgot your PIN? Ask a manager to reset it.</p>
+      <div className="flex flex-col items-center gap-2">
+        <p className="text-center text-[13px] text-gl-subtle">Forgot your PIN? Ask a manager to reset it.</p>
+        <Link
+          href={fromQuery ? `/login/management?from=${encodeURIComponent(fromQuery)}` : '/login/management'}
+          className="text-[13px] font-semibold text-gl-muted underline-offset-4 hover:text-gl-fg hover:underline"
+        >
+          Management login
+        </Link>
+      </div>
     </div>
   )
 }

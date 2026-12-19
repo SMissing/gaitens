@@ -2,11 +2,15 @@ import type { ComponentPropsWithoutRef, ReactNode } from 'react'
 import Link from 'next/link'
 import { cn } from '@/lib/utils'
 
-/** Card surface: #161616, 1px white 8% border, 18–20 radius (Figma handoff: "Cards"). */
+/**
+ * Card surface: #161616, 18 radius, no outline (Figma 141:74 polish: cards that sit on a different
+ * fill drop the hairline). The 1px border stays transparent so hover and status outlines still work,
+ * and inside a sheet it shows again (globals.css .gl-card).
+ */
 export function Surface({ className, ...props }: ComponentPropsWithoutRef<'div'>) {
   return (
     <div
-      className={cn('relative overflow-hidden rounded-[18px] border border-gl-hairline bg-gl-surface', className)}
+      className={cn('gl-card relative overflow-hidden rounded-[18px] bg-gl-surface', className)}
       {...props}
     />
   )

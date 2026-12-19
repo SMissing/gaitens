@@ -6,7 +6,6 @@ import {
   cashUpReference,
   cashUpVenuesFor,
   countedPence,
-  differencePence,
   formatPence,
   isDateKey,
   londonToday,
@@ -15,6 +14,9 @@ import {
   parsePence,
   quickRange,
   reportTotals,
+  tillCashPence,
+  venueDayProgress,
+  venueDays,
   stockLineValue,
   verdictFor,
   isOwnEarlierSend,
@@ -40,10 +42,10 @@ test('bagValueToCount', () => {
   assert.equal(bagValueToCount('£2', 2000), 10)
 })
 
-test('differencePence: receipts and payouts count as part of the till', () => {
-  const i = { floatPence: 10000, counts: { '£20': 10 }, receipts: [1250], payouts: [750], tillCashPence: 12000 }
-  assert.equal(differencePence(i), 0)
-  assert.equal(differencePence({ ...i, tillCashPence: 12500 }), -500)
+test('tillCashPence: receipts and payouts count as cash the till took', () => {
+  const i = { floatPence: 10000, counts: { '£20': 10 } as const, receipts: [1250], payouts: [750] }
+  assert.equal(tillCashPence(i), 12000)
+  assert.equal(tillCashPence({ ...i, counts: {} }), -8000)
 })
 
 test('verdictFor', () => {
@@ -80,24 +82,53 @@ test('formatPence', () => {
   assert.equal(formatPence(123456), '£1,234.56')
 })
 
-const cu = (differencePence: number) => ({
+const cu = (venue: string, tradingDate: string, tillId: string, differencePence: number) => ({
+  venue,
+  tradingDate,
+  tillId,
   countedPence: 10000,
   receiptsPence: 100,
   payoutsPence: 50,
   floatPence: 5000,
-  tillCashPence: 5000,
-  tillCardPence: 20000,
   differencePence,
+})
+const tk = (venue: string, tradingDate: string, cashPence: number) => ({ venue, tradingDate, cashPence, cardPence: 30000 })
+
+test('venueDays: tills add up against the venue’s Cash taken', () => {
+  const days = venueDays(
+    [cu('spirits', '2026-12-08', 'a', 4000), cu('garrison', '2026-12-08', 'b', 6000), cu('garrison', '2026-12-08', 'c', 3500)],
+    [tk('garrison', '2026-12-08', 10000), tk('bassment', '2026-12-07', 2000)]
+  )
+  assert.deepEqual(
+    days.map(d => [d.tradingDate, d.venue, d.tills.length, d.tillsCashPence, d.differencePence]),
+    [
+      ['2026-12-07', 'bassment', 0, 0, -2000],
+      ['2026-12-08', 'garrison', 2, 9500, -500],
+      ['2026-12-08', 'spirits', 1, 4000, null],
+    ]
+  )
+})
+
+test('venueDayProgress: a result only once every active till is in', () => {
+  const [day] = venueDays([cu('garrison', '2026-12-08', 'a', 6000), cu('garrison', '2026-12-08', 'old', 100)], [tk('garrison', '2026-12-08', 6000)])
+  assert.deepEqual(venueDayProgress(day, ['a', 'b']), { tillsIn: 1, tillsTotal: 2, differencePence: null })
+  assert.deepEqual(venueDayProgress(day, ['a']), { tillsIn: 1, tillsTotal: 1, differencePence: 100 })
 })
 
 test('reportTotals: cash and stock shown apart and together', () => {
-  const t = reportTotals([cu(300), cu(-1000)], [{ quantity: -2, unitPricePence: 450 }])
+  const days = venueDays(
+    [cu('garrison', '2026-12-08', 'a', 5300), cu('spirits', '2026-12-08', 'b', 4000), cu('bassment', '2026-12-08', 'c', 1)],
+    [tk('garrison', '2026-12-08', 5000), tk('spirits', '2026-12-08', 5000)]
+  )
+  const t = reportTotals(days, [{ quantity: -2, unitPricePence: 450 }])
   assert.equal(t.cashDifferencePence, -700)
   assert.equal(t.stockDifferencePence, -900)
   assert.equal(t.overallPence, -1600)
   assert.equal(t.verdict, 'off')
-  assert.equal(t.countedPence, 20000)
-  assert.equal(t.tillCardPence, 40000)
+  assert.equal(t.countedPence, 30000)
+  assert.equal(t.cashTakenPence, 10000)
+  assert.equal(t.cardTakenPence, 60000)
+  assert.equal(t.missingTakings, 1)
 })
 
 test('reportTotals: nothing in range makes sense', () => {

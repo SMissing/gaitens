@@ -1,8 +1,20 @@
 import { getCurrentUser } from '@/lib/auth'
 import { createAdminClient } from '@/lib/db'
-import type { CashUp, CashUpLine, CashUpSettings, Till, User } from '@/types/database'
+import type { CashUp, CashUpLine, CashUpSettings, CashUpTakings, Till, User } from '@/types/database'
 import { saveCashUp, type CashUpStore, type NewCashUpLine, type NewCashUpRow } from '@/lib/v2/cash-up-save'
-import { DEFAULT_LIMITS, countedPence, differencePence, reportTotals, type Counts, type ReportTotals, type Venue } from '@/lib/v2/cash-up'
+import {
+  DEFAULT_LIMITS,
+  countedPence,
+  reportTotals,
+  tillCashPence,
+  venueDayProgress,
+  venueDays,
+  type Counts,
+  type ReportTotals,
+  type Venue,
+  type VenueDay,
+  type VenueDayStatus,
+} from '@/lib/v2/cash-up'
 
 /** Cash ups (scripts/83): reads and writes. Server only; tables are service-role only. */
 
@@ -65,6 +77,108 @@ export async function findLiveCashUp(tillId: string, tradingDate: string): Promi
   return { id: data.id, createdAt: data.createdAt, createdBy: data.createdBy, createdByName: creator?.name ?? 'Someone' }
 }
 
+export type TakingsWithName = CashUpTakings & { createdByName: string }
+
+const TAKINGS_SELECT = '*, creator:users!cash_up_takings_createdBy_fkey(name)'
+
+function shapeTakings(row: Record<string, unknown>): TakingsWithName {
+  const { creator, ...rest } = row as Record<string, unknown> & { creator: { name: string } | null }
+  return { ...(rest as unknown as CashUpTakings), createdByName: creator?.name ?? 'Someone' }
+}
+
+/** The live Cash and Card taken for a venue and trading date, if put in yet */
+export async function findLiveTakings(venue: Venue, tradingDate: string): Promise<TakingsWithName | null> {
+  const { data, error } = await createAdminClient()
+    .from('cash_up_takings')
+    .select(TAKINGS_SELECT)
+    .eq('venue', venue)
+    .eq('tradingDate', tradingDate)
+    .is('replacedAt', null)
+    .maybeSingle()
+  if (error) throw error
+  return data ? shapeTakings(data) : null
+}
+
+async function listTakings(opts: { venue: Venue | 'all'; from: string; to: string }): Promise<TakingsWithName[]> {
+  let q = createAdminClient()
+    .from('cash_up_takings')
+    .select(TAKINGS_SELECT)
+    .is('replacedAt', null)
+    .gte('tradingDate', opts.from)
+    .lte('tradingDate', opts.to)
+  if (opts.venue !== 'all') q = q.eq('venue', opts.venue)
+  const { data, error } = await q
+  if (error) throw error
+  return (data ?? []).map(shapeTakings)
+}
+
+/** Where a venue's day has got to: how many of its tills are in, and its result once they all are */
+export async function venueDayStatus(venue: Venue, tradingDate: string): Promise<VenueDayStatus> {
+  const [cashUps, takings, tills] = await Promise.all([
+    listCashUps({ venue, from: tradingDate, to: tradingDate }),
+    findLiveTakings(venue, tradingDate),
+    getTills({ venue }),
+  ])
+  const [day] = venueDays(cashUps, takings ? [takings] : [])
+  return venueDayProgress(day ?? { tills: [], differencePence: null }, tills.map(t => t.id))
+}
+
+/**
+ * Put in a venue's takings for a day. 'first': only if none are in yet (a clash means someone
+ * beat us to it, which is fine). 'correct' (managers): the live figure is kept on record,
+ * replaced by the new one, like a corrected cash up.
+ */
+export async function saveTakings(
+  user: User,
+  input: { venue: Venue; tradingDate: string; cashPence: number; cardPence: number },
+  mode: 'first' | 'correct'
+): Promise<'ok' | 'conflict'> {
+  const db = createAdminClient()
+  const live = await findLiveTakings(input.venue, input.tradingDate)
+  if (mode === 'first' && live) return 'ok'
+  const row = {
+    venue: input.venue,
+    tradingDate: input.tradingDate,
+    cashPence: input.cashPence,
+    cardPence: input.cardPence,
+    createdBy: live?.createdBy ?? user.id,
+    ...(live ? { createdAt: live.createdAt, updatedBy: user.id, updatedAt: new Date().toISOString() } : {}),
+  }
+  if (!live) {
+    const { error } = await db.from('cash_up_takings').insert(row)
+    if (error?.code === UNIQUE_VIOLATION) return mode === 'first' ? 'ok' : 'conflict'
+    if (error) throw error
+    return 'ok'
+  }
+  // Same order as saveCashUp: new one in as not-live, retire the old, then the new goes live
+  const { data: added, error: addError } = await db
+    .from('cash_up_takings')
+    .insert({ ...row, replacedAt: new Date().toISOString() })
+    .select('id')
+    .single()
+  if (addError) throw addError
+  const dropNew = () => db.from('cash_up_takings').delete().eq('id', added.id)
+  const { data: retired, error: retireError } = await db
+    .from('cash_up_takings')
+    .update({ replacedAt: new Date().toISOString(), replacedBy: added.id })
+    .eq('id', live.id)
+    .is('replacedAt', null)
+    .select('id')
+  if (retireError || (retired ?? []).length !== 1) {
+    await dropNew()
+    if (retireError) throw retireError
+    return 'conflict'
+  }
+  const { error: liveError } = await db.from('cash_up_takings').update({ replacedAt: null }).eq('id', added.id)
+  if (liveError) {
+    await db.from('cash_up_takings').update({ replacedAt: null, replacedBy: null }).eq('id', live.id)
+    await dropNew()
+    if (liveError.code === UNIQUE_VIOLATION) return 'conflict'
+    throw liveError
+  }
+  return 'ok'
+}
+
 export type CashUpWithLines = CashUp & { tillName: string; createdByName: string; lines: CashUpLine[] }
 
 const CASH_UP_SELECT = '*, till:tills(name), creator:users!cash_ups_createdBy_fkey(name), lines:cash_up_lines(*)'
@@ -111,8 +225,8 @@ export interface SubmitInput {
   counts: Counts
   receipts: { amountPence: number; note?: string | null }[]
   payouts: { amountPence: number; note: string }[]
-  tillCashPence: number
-  tillCardPence: number
+  /** The venue's Cash and Card taken, sent by whoever is first at this venue on this day */
+  takings?: { cashPence: number; cardPence: number }
 }
 
 /** Every total is worked out here from the raw figures; nothing the phone sends as a total is trusted. */
@@ -125,13 +239,15 @@ function totalsOf(input: SubmitInput) {
     countedPence: countedPence(counts),
     receiptsPence,
     payoutsPence,
-    differencePence: differencePence({
+    // The cash this till took; Cash and Card taken are per venue and day (cash_up_takings)
+    differencePence: tillCashPence({
       floatPence: input.floatPence,
       counts,
       receipts: input.receipts.map(r => r.amountPence),
       payouts: input.payouts.map(r => r.amountPence),
-      tillCashPence: input.tillCashPence,
     }),
+    tillCashPence: 0,
+    tillCardPence: 0,
   }
 }
 
@@ -184,7 +300,7 @@ function supabaseStore(): CashUpStore {
   }
 }
 
-export type WriteResult = { id: string } | { conflict: string } | { stale: true } | { error: string }
+export type WriteResult = { id: string } | { conflict: string } | { stale: true } | { error: string } | { needTakings: true }
 
 async function conflictWith(tillId: string, tradingDate: string): Promise<{ conflict: string }> {
   const live = await findLiveCashUp(tillId, tradingDate)
@@ -207,13 +323,15 @@ export async function createCashUp(user: User, input: SubmitInput, replaceId?: s
     if (!old || old.tillId !== input.tillId || old.tradingDate !== input.tradingDate) return { stale: true }
   }
 
+  // The venue's takings go in first: they stand whether or not this till's save works
+  if (input.takings) await saveTakings(user, { venue: input.venue, tradingDate: input.tradingDate, ...input.takings }, 'first')
+  else if (!(await findLiveTakings(input.venue, input.tradingDate))) return { needTakings: true }
+
   const row: NewCashUpRow = {
     venue: input.venue,
     tillId: input.tillId,
     tradingDate: input.tradingDate,
     floatPence: input.floatPence,
-    tillCashPence: input.tillCashPence,
-    tillCardPence: input.tillCardPence,
     createdBy: user.id,
     ...totalsOf(input),
   }
@@ -229,7 +347,7 @@ export async function createCashUp(user: User, input: SubmitInput, replaceId?: s
 export async function updateCashUp(
   user: User,
   id: string,
-  input: Omit<SubmitInput, 'venue' | 'tillId' | 'tradingDate'>
+  input: Omit<SubmitInput, 'venue' | 'tillId' | 'tradingDate' | 'takings'>
 ): Promise<WriteResult | null> {
   const existing = await getCashUp(id)
   if (!existing) return null
@@ -240,8 +358,6 @@ export async function updateCashUp(
     tillId: existing.tillId,
     tradingDate: existing.tradingDate,
     floatPence: input.floatPence,
-    tillCashPence: input.tillCashPence,
-    tillCardPence: input.tillCardPence,
     createdBy: existing.createdBy,
     createdAt: existing.createdAt,
     updatedBy: user.id,
@@ -265,6 +381,10 @@ export interface CashUpReport {
   from: string
   to: string
   cashUps: CashUpWithLines[]
+  /** The cash ups grouped by day and venue, each against that venue's Cash taken */
+  days: VenueDay<CashUpWithLines, TakingsWithName>[]
+  /** Active tills per venue, to show how many of a day's tills are in */
+  activeTills: Record<Venue, string[]>
   stock: { id: string | null; lines: StockLine[]; updatedAt: string | null }
   totals: ReportTotals
   limits: CashUpSettings
@@ -273,8 +393,10 @@ export interface CashUpReport {
 /** Live cash ups and the saved stock lines for a venue and period, with the totals and verdict */
 export async function getCashUpReport(opts: { venue: Venue | 'all'; from: string; to: string }): Promise<CashUpReport> {
   const db = createAdminClient()
-  const [cashUps, limits, { data: check, error }] = await Promise.all([
+  const [cashUps, takings, tills, limits, { data: check, error }] = await Promise.all([
     listCashUps(opts),
+    listTakings(opts),
+    getTills(),
     getCashUpSettings(),
     db
       .from('stock_checks')
@@ -288,11 +410,16 @@ export async function getCashUpReport(opts: { venue: Venue | 'all'; from: string
   const lines = ((check?.lines ?? []) as (StockLine & { sortOrder: number })[])
     .sort((a, b) => a.sortOrder - b.sortOrder)
     .map(({ item, quantity, unitPricePence, note }) => ({ item, quantity: Number(quantity), unitPricePence, note }))
+  const days = venueDays(cashUps, takings)
+  const activeTills: Record<Venue, string[]> = { garrison: [], spirits: [], bassment: [] }
+  for (const t of tills) activeTills[t.venue as Venue]?.push(t.id)
   return {
     ...opts,
     cashUps,
+    days,
+    activeTills,
     stock: { id: check?.id ?? null, lines, updatedAt: check?.updatedAt ?? null },
-    totals: reportTotals(cashUps, lines, limits),
+    totals: reportTotals(days, lines, limits),
     limits,
   }
 }

@@ -53,7 +53,7 @@ export default async function EmployeeOfTheMonthPage() {
           <p className="-mt-3 px-5 pb-4 text-[15px] text-gl-muted lg:px-8">{`${monthName}  ·  ${votingCloses()}`}</p>
         </SubPageHeader>
 
-        <div className="flex flex-col gap-4 px-4 pb-10 lg:px-8">
+        <div className="stagger-in flex flex-col gap-4 px-4 pb-10 lg:px-8">
           {winners.map(w => {
             const winner = Array.isArray(w.users) ? w.users[0] : w.users
             if (!winner) return null

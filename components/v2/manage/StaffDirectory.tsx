@@ -9,6 +9,7 @@ import { ROLE_LABEL } from '@/lib/v2/format'
 import { venueFromText } from '@/lib/v2/venues'
 import { Avatar, SectionLabel, Surface } from '@/components/v2/ui/primitives'
 import { VENUES } from '@/components/v2/calendar/EventArt'
+import { ChoiceGroup } from '@/components/v2/ui/Choice'
 
 export interface StaffRow {
   id: string
@@ -60,34 +61,16 @@ export function StaffDirectory({
         />
       </label>
 
-      <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          aria-pressed={venue === null}
-          onClick={() => setVenue(null)}
-          className={cn(
-            'rounded-full border px-3.5 py-2 text-sm font-semibold',
-            venue === null ? 'border-transparent bg-gl-fg text-gl-ink' : 'border-gl-hairline bg-gl-surface text-gl-fg'
-          )}
-        >
-          All
-        </button>
-        {VENUES.map(v => (
-          <button
-            key={v.key}
-            type="button"
-            aria-pressed={venue === v.key}
-            onClick={() => setVenue(venue === v.key ? null : v.key)}
-            className={cn(
-              'flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-sm font-semibold',
-              venue === v.key ? 'border-transparent bg-gl-fg text-gl-ink' : 'border-gl-hairline bg-gl-surface text-gl-fg'
-            )}
-          >
-            <img src={v.sticker} alt="" width={16} height={16} className="size-4 max-w-none" />
-            {v.name}
-          </button>
-        ))}
-      </div>
+      {/* Figma: Staff venue filter uses the Choice button (173:971) */}
+      <ChoiceGroup
+        label="Venue"
+        options={[
+          { value: '__all', label: 'All' },
+          ...VENUES.map(v => ({ value: v.key, label: v.name, icon: <img src={v.sticker} alt="" width={16} height={16} className="size-4 max-w-none" /> })),
+        ]}
+        value={venue ?? '__all'}
+        onChange={v => setVenue(v === '__all' ? null : (v as typeof venue))}
+      />
 
       <section>
         <SectionLabel

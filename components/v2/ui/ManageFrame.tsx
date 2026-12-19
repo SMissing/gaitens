@@ -47,7 +47,7 @@ export function ManageFrame({
         >
           {subtitle && <p className="-mt-3 px-5 pb-4 text-[15px] text-gl-muted lg:px-8">{subtitle}</p>}
         </SubPageHeader>
-        <div className="px-4 pb-10 lg:px-8">{children}</div>
+        <div className="stagger-in px-4 pb-10 lg:px-8">{children}</div>
       </div>
     </div>
   )

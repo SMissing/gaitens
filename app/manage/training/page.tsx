@@ -44,6 +44,12 @@ export default async function TeamTrainingPage({ searchParams }: { searchParams:
     return { ...m, total: who.length, finished: finished.length, missingRequired, refreshers, completedBy }
   })
 
+  // Flip the module view round: each active person with required modules still to do, most behind first
+  const behind = staff
+    .map(p => ({ ...p, todo: rows.filter(r => r.missingRequired.some(x => x.id === p.id)).map(r => r.title) }))
+    .filter(p => p.todo.length > 0)
+    .sort((a, b) => b.todo.length - a.todo.length || a.name.localeCompare(b.name))
+
   const totals = rows.reduce((t, r) => ({ total: t.total + r.total, finished: t.finished + r.finished }), { total: 0, finished: 0 })
   const overdue = rows.reduce((n, r) => n + r.missingRequired.length, 0)
   const monthAgo = Date.now() - 30 * 86_400_000
@@ -58,7 +64,7 @@ export default async function TeamTrainingPage({ searchParams }: { searchParams:
         <SubPageHeader title="Team training" backHref="/manage" backLabel="Back to Manage" accent="rgb(var(--rgb-bassment-violet))" compact>
           <p className="-mt-3 px-5 pb-4 text-[15px] text-gl-muted lg:px-8">Everyone across all venues.</p>
         </SubPageHeader>
-        <div className="flex flex-col gap-6 px-4 pb-10 lg:px-8">
+        <div className="stagger-in flex flex-col gap-6 px-4 pb-10 lg:px-8">
           <div className="grid grid-cols-3 gap-2.5">
             {[
               { v: `${totals.total ? Math.round((totals.finished / totals.total) * 100) : 0}%`, l: 'complete', c: 'text-gl-fg' },
@@ -71,6 +77,35 @@ export default async function TeamTrainingPage({ searchParams }: { searchParams:
               </Surface>
             ))}
           </div>
+
+          <section>
+            <SectionLabel className="text-gl-amber" aside={behind.length ? `${behind.length}` : undefined}>
+              Not done their training
+            </SectionLabel>
+            {behind.length === 0 ? (
+              <Surface className="px-4 py-5 text-[15px] text-gl-muted">Everyone is up to date on their required training.</Surface>
+            ) : (
+              <Surface>
+                <ul className="divide-y divide-gl-hairline">
+                  {behind.map(p => (
+                    <li key={p.id} className="flex items-center gap-3 px-3.5 py-3">
+                      <Avatar name={p.name} className="size-9 text-xs" />
+                      <span className="flex min-w-0 flex-1 flex-col">
+                        <span className="flex items-center gap-2">
+                          <Link href={`/manage/training/staff/${p.id}`} className="truncate text-[15px] font-semibold text-gl-fg hover:underline">{p.name}</Link>
+                          <span className="shrink-0 rounded-full bg-gl-amber/[0.16] px-2 py-0.5 text-[11px] font-semibold text-gl-amber">{p.todo.length} to do</span>
+                        </span>
+                        <span className="truncate text-xs text-gl-muted" title={p.todo.join(', ')}>
+                          {`${p.site ?? 'No venue'}  ·  ${p.todo.join(', ')}`}
+                        </span>
+                      </span>
+                      <NudgeButton userId={p.id} outstanding={p.todo.length} />
+                    </li>
+                  ))}
+                </ul>
+              </Surface>
+            )}
+          </section>
 
           <section>
             <SectionLabel className="text-gl-you">Modules</SectionLabel>

@@ -53,7 +53,7 @@ export default async function MeetingPage({ params }: { params: { id: string } }
             )
           }
         />
-        <div className="flex flex-col gap-6 px-4 pb-10 lg:px-8">
+        <div className="stagger-in flex flex-col gap-6 px-4 pb-10 lg:px-8">
           <Surface className="flex items-center gap-3 p-3.5">
             <MeetingDateTile iso={meeting.startsAt} />
             <span className="flex min-w-0 flex-col">

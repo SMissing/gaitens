@@ -20,7 +20,7 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: { 
             <ApprovalsTabs tab={tab} basePath="/manage/approvals" counts={{ timeOff: timeOff.length, badges: badges.length }} />
           </div>
         </SubPageHeader>
-        <div className="flex flex-col gap-3 px-4 pb-10 lg:px-8">
+        <div className="stagger-in flex flex-col gap-3 px-4 pb-10 lg:px-8">
           <ApprovalsList tab={tab} timeOff={timeOff} badges={badges} canAct={canAct} />
         </div>
       </div>

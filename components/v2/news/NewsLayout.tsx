@@ -20,7 +20,7 @@ export function NewsLayout({ action, children }: { action?: ReactNode; children:
             <SegmentedTabs tabs={NEWS_TABS} />
           </div>
         </SubPageHeader>
-        <div className="px-4 pb-10 lg:px-8">{children}</div>
+        <div className="stagger-in px-4 pb-10 lg:px-8">{children}</div>
       </div>
     </div>
   )

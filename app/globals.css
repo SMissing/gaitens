@@ -323,6 +323,39 @@
     text-wrap: balance;
   }
 
+  /*
+   * Polish pass (Figma 141:74, "Portal polish playbook").
+   *
+   * Squircle corners app-wide: Figma uses 60% corner smoothing on every rounded shape. Browsers
+   * without corner-shape keep plain rounded corners. Circles and pills (rounded-full / 999px) stay
+   * round. superellipse(1.5) sits between round (1) and squircle (2), so radii keep their size.
+   */
+  @supports (corner-shape: squircle) {
+    [class*='rounded']:not([class*='rounded-full']):not([class*='rounded-[999px]']),
+    .squircle {
+      corner-shape: superellipse(1.5);
+    }
+  }
+
+  /* Stagger entrance: each child rises 14px and fades in, 60ms apart, all done inside 0.5s. */
+  .stagger-in > * {
+    animation: gl-rise 300ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  .stagger-in > :nth-child(2) {
+    animation-delay: 60ms;
+  }
+  .stagger-in > :nth-child(3) {
+    animation-delay: 120ms;
+  }
+  .stagger-in > :nth-child(n + 4) {
+    animation-delay: 180ms;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .stagger-in > * {
+      animation: none;
+    }
+  }
+
   /* V2 screen titles: hard drop shadow in the tab accent (set --title-shadow per tab) */
   .title-shadow {
     text-shadow: 3px 3px 0 var(--title-shadow, rgb(var(--rgb-spirits-magenta)));
@@ -555,4 +588,26 @@ body.v2-page {
 
 ::-webkit-scrollbar-thumb:hover {
   background: oklch(0.3710 0 0);
+}
+
+/*
+ * Cards without the hairline (Figma 141:74): the border is kept but transparent, so hover and
+ * status outlines (hover:border-white/15, border-gl-green/40) still work without a layout shift.
+ * Inside a sheet (#1A1A1A) the card fill is too close to the sheet's, so the hairline comes back.
+ */
+@layer components {
+  .gl-card {
+    border-width: 1px;
+    border-color: transparent;
+  }
+  [data-sheet] .gl-card {
+    border-color: rgb(255 255 255 / 0.08);
+  }
+}
+
+@keyframes gl-rise {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+  }
 }

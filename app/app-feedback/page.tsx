@@ -28,7 +28,7 @@ export default async function AppFeedbackPage() {
             Something broken, or an idea that would make the app easier?
           </p>
         </SubPageHeader>
-        <div className="px-4 pb-10 lg:px-8">
+        <div className="stagger-in px-4 pb-10 lg:px-8">
           <AppFeedbackScreen items={items} userId={user.id} canReply={isAppFeedbackITUser(user.staffCode)} />
         </div>
       </div>

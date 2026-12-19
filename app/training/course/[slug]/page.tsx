@@ -31,7 +31,7 @@ export default async function CoursePage({ params }: { params: { slug: string } 
           </p>
         </SubPageHeader>
 
-        <div className="flex flex-col gap-4 px-4 pb-10 lg:px-8">
+        <div className="stagger-in flex flex-col gap-4 px-4 pb-10 lg:px-8">
           {current && <CurrentUnitCard course={course} idx={course.nextIdx} />}
 
           <section>

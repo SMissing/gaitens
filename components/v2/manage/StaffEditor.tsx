@@ -9,6 +9,7 @@ import { CASH_UP_VENUES, VENUE_LABEL, type Venue } from '@/lib/v2/cash-up'
 import { Avatar } from '@/components/v2/ui/primitives'
 import { Field, TextInput, ToggleRow } from '@/components/v2/ui/form'
 import type { UserRole } from '@/types/database'
+import { ChoiceGroup } from '@/components/v2/ui/Choice'
 
 const SITES = ['Garrison', 'Spirits', 'Bassment', 'Security']
 
@@ -31,7 +32,7 @@ function CheckRow({
       role="checkbox"
       aria-checked={checked}
       onClick={() => onChange(!checked)}
-      className="flex items-start gap-3 rounded-[18px] border border-gl-hairline bg-gl-surface p-3.5 text-left"
+      className="flex items-start gap-3 rounded-[18px] gl-card bg-gl-surface p-3.5 text-left"
     >
       <span
         className={cn(
@@ -136,7 +137,7 @@ export function StaffEditor({
   return (
     <div className="flex flex-col gap-4">
       {staff && (
-        <div className="flex items-center gap-3.5 rounded-[18px] border border-gl-hairline bg-gl-surface p-3.5">
+        <div className="flex items-center gap-3.5 rounded-[18px] gl-card bg-gl-surface p-3.5">
           <Avatar name={staff.name} className="size-12 text-base" />
           <span className="flex min-w-0 flex-col">
             <span className="truncate text-lg font-semibold text-gl-fg">{staff.name}</span>
@@ -159,41 +160,18 @@ export function StaffEditor({
 
       <div className="flex flex-col gap-2">
         <span className="text-sm font-semibold text-gl-fg">Home venue</span>
-        <div className="flex flex-wrap gap-2">
-          {[...SITES, null].map(s => (
-            <button
-              key={s ?? 'none'}
-              type="button"
-              aria-pressed={site === s}
-              onClick={() => setSite(s)}
-              className={cn(
-                'rounded-full border px-3.5 py-2 text-sm font-semibold',
-                site === s ? 'border-transparent bg-gl-fg text-gl-ink' : 'border-gl-hairline bg-gl-surface text-gl-fg'
-              )}
-            >
-              {s ?? 'No venue'}
-            </button>
-          ))}
-        </div>
+        <ChoiceGroup
+          label="Home venue"
+          options={[...SITES, null].map(s => ({ value: s ?? '__none', label: s ?? 'No venue' }))}
+          value={site ?? '__none'}
+          onChange={v => setSite(v === '__none' ? null : (v as (typeof SITES)[number]))}
+        />
       </div>
 
       {roleOptions.length > 1 && (
         <div className="flex flex-col gap-2">
           <span className="text-sm font-semibold text-gl-fg">Role</span>
-          <div role="radiogroup" className="flex rounded-xl border border-gl-hairline bg-gl-surface p-[3px]">
-            {roleOptions.map(r => (
-              <button
-                key={r}
-                type="button"
-                role="radio"
-                aria-checked={role === r}
-                onClick={() => setRole(r)}
-                className={cn('flex-1 rounded-[9px] py-2 text-sm font-semibold', role === r ? 'bg-gl-fg text-gl-ink' : 'text-gl-muted')}
-              >
-                {ROLE_LABEL[r] ?? r}
-              </button>
-            ))}
-          </div>
+          <ChoiceGroup label="Role" options={roleOptions.map(r => ({ value: r, label: ROLE_LABEL[r] ?? r }))} value={role} onChange={setRole} />
         </div>
       )}
 
@@ -206,30 +184,19 @@ export function StaffEditor({
         hint="Gets the maintenance requests and is told about new faults. They keep everything a normal account has."
       />
       {role !== 'manager' && role !== 'admin' && (
-        <div className="flex flex-col gap-2 rounded-[14px] border border-gl-hairline bg-gl-surface p-3.5">
+        <div className="flex flex-col gap-2 rounded-[14px] gl-card bg-gl-surface p-3.5">
           <span className="flex items-center gap-2.5 text-[15px] font-semibold text-gl-fg">
             <Coins className="size-4 text-gl-green" /> Cash up
           </span>
           <span className="text-[13px] text-gl-muted">Tick the venues where they can cash up the tills. Managers can always.</span>
-          <div className="flex flex-wrap gap-2 pt-1">
-            {CASH_UP_VENUES.map(v => {
-              const on = cashUpVenues.includes(v)
-              return (
-                <button
-                  key={v}
-                  type="button"
-                  aria-pressed={on}
-                  onClick={() => setCashUpVenues(cur => (on ? cur.filter(x => x !== v) : [...cur, v]))}
-                  className={cn(
-                    'flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-sm font-semibold',
-                    on ? 'border-transparent bg-gl-green text-gl-ink' : 'border-gl-hairline bg-gl-ink text-gl-fg'
-                  )}
-                >
-                  {on && <Check className="size-3.5" strokeWidth={3} />}
-                  {VENUE_LABEL[v]}
-                </button>
-              )
-            })}
+          <div className="pt-1">
+            <ChoiceGroup
+              multiple
+              label="Venues they can cash up at"
+              options={CASH_UP_VENUES.map(v => ({ value: v, label: VENUE_LABEL[v] }))}
+              value={cashUpVenues}
+              onChange={setCashUpVenues}
+            />
           </div>
         </div>
       )}

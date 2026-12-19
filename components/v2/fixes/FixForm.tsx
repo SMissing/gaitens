@@ -4,10 +4,10 @@
 import { useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Camera, CheckCircle2, X } from 'lucide-react'
-import { cn } from '@/lib/utils'
 import { URGENCY, type FixUrgency } from '@/lib/v2/fixes'
 import { Field, TextInput } from '@/components/v2/ui/form'
 import { VENUES } from '@/components/v2/calendar/EventArt'
+import { ChoiceGroup } from '@/components/v2/ui/Choice'
 
 /** Figma: Request a fix (127:1571). */
 export function FixForm() {
@@ -76,23 +76,17 @@ export function FixForm() {
 
       <div className="flex flex-col gap-2">
         <span className="text-sm font-semibold text-gl-fg">Where?</span>
-        <div className="flex flex-wrap gap-2">
-          {VENUES.map(v => (
-            <button
-              key={v.key}
-              type="button"
-              aria-pressed={venue === v.name}
-              onClick={() => setVenue(venue === v.name ? null : v.name)}
-              className={cn(
-                'flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-sm font-semibold',
-                venue === v.name ? 'border-transparent bg-gl-fg text-gl-ink' : 'border-gl-hairline bg-gl-surface text-gl-fg'
-              )}
-            >
-              <img src={v.sticker} alt="" width={16} height={16} className="size-4 max-w-none" />
-              {v.name}
-            </button>
-          ))}
-        </div>
+        <ChoiceGroup
+          label="Where?"
+          options={VENUES.map(v => ({
+            value: v.name,
+            label: v.name,
+            icon: <img src={v.sticker} alt="" width={16} height={16} className="size-4 max-w-none" />,
+          }))}
+          value={venue}
+          onChange={setVenue}
+          onClear={() => setVenue(null)}
+        />
       </div>
 
       <Field label="Exact spot">
@@ -101,22 +95,12 @@ export function FixForm() {
 
       <div className="flex flex-col gap-2">
         <span className="text-sm font-semibold text-gl-fg">How urgent?</span>
-        <div className="flex flex-wrap gap-2">
-          {(Object.keys(URGENCY) as FixUrgency[]).map(u => (
-            <button
-              key={u}
-              type="button"
-              aria-pressed={urgency === u}
-              onClick={() => setUrgency(u)}
-              className={cn(
-                'rounded-full border px-3.5 py-2 text-sm font-semibold',
-                urgency === u ? 'border-transparent bg-gl-fg text-gl-ink' : 'border-gl-hairline bg-gl-surface text-gl-fg'
-              )}
-            >
-              {URGENCY[u].label}
-            </button>
-          ))}
-        </div>
+        <ChoiceGroup
+          label="How urgent?"
+          options={(Object.keys(URGENCY) as FixUrgency[]).map(u => ({ value: u, label: URGENCY[u].label }))}
+          value={urgency}
+          onChange={setUrgency}
+        />
       </div>
 
       <div className="flex flex-col gap-2">

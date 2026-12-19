@@ -8,6 +8,7 @@ import { Sheet } from '@/components/v2/ui/Sheet'
 import { Surface } from '@/components/v2/ui/primitives'
 import { Field, TextArea, TextInput } from '@/components/v2/ui/form'
 import type { Idea } from '@/types/database'
+import { ChoiceGroup } from '@/components/v2/ui/Choice'
 
 export interface IdeaRow extends Idea {
   voteTotal: number
@@ -139,21 +140,13 @@ function ShareIdeaSheet({ open, onClose }: { open: boolean; onClose: () => void 
 
   return (
     <Sheet open={open} onClose={onClose} title="Share an idea" className="gap-4">
-      <div className="flex flex-wrap gap-2 px-1">
-        {VENUE_OPTIONS.map(v => (
-          <button
-            key={v}
-            type="button"
-            aria-pressed={venue === v}
-            onClick={() => setVenue(v)}
-            className={cn(
-              'rounded-full border px-3.5 py-2 text-sm font-semibold transition-colors',
-              venue === v ? 'border-transparent bg-gl-fg text-gl-ink' : 'border-gl-hairline bg-gl-surface text-gl-fg'
-            )}
-          >
-            {v === 'All' ? 'All venues' : v}
-          </button>
-        ))}
+      <div className="px-1">
+        <ChoiceGroup
+          label="Which venue"
+          options={VENUE_OPTIONS.map(v => ({ value: v, label: v === 'All' ? 'All venues' : v }))}
+          value={venue}
+          onChange={setVenue}
+        />
       </div>
       <Field label="Your idea" className="px-1">
         <TextInput value={title} onChange={e => setTitle(e.target.value)} maxLength={200} placeholder="e.g. Water station behind the bar" />

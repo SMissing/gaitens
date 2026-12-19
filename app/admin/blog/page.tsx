@@ -30,7 +30,7 @@ export default async function AdminBlogPage() {
             </Link>
           }
         />
-        <div className="px-4 pb-10 lg:px-8">
+        <div className="stagger-in px-4 pb-10 lg:px-8">
           {posts.length === 0 ? (
             <Surface className="px-4 py-5 text-[15px] text-gl-muted">No posts yet. Write the first one.</Surface>
           ) : (

@@ -34,7 +34,7 @@ export function MeetingRegister({ meeting }: { meeting: TeamMeeting }) {
       {meeting.attendees.length > 0 && (
         <section className="flex flex-col gap-2">
           <h2 className="font-display text-sm font-bold uppercase tracking-[0.1em] text-gl-learn">Who came</h2>
-          <div className="overflow-hidden rounded-[18px] border border-gl-hairline bg-gl-surface">
+          <div className="overflow-hidden rounded-[18px] gl-card bg-gl-surface">
             {meeting.attendees.map(a => {
               const on = attended.has(a.userId)
               return (

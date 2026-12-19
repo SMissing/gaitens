@@ -4,29 +4,13 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { CheckCircle2 } from 'lucide-react'
-import { cn } from '@/lib/utils'
 import { todayKey } from '@/lib/v2/time-off'
 import { Field, TextArea, TextInput, ToggleRow } from '@/components/v2/ui/form'
 import { VENUES } from '@/components/v2/calendar/EventArt'
+import { ChoiceGroup } from '@/components/v2/ui/Choice'
 
 const TOPICS = ['Safety', 'Conduct', 'A customer', 'Equipment', 'Something else'] as const
 const PLACES = [...VENUES.map(v => ({ key: v.name, label: v.name, sticker: v.sticker as string | null })), { key: 'Elsewhere', label: 'Somewhere else', sticker: null }]
-
-function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
-  return (
-    <button
-      type="button"
-      aria-pressed={on}
-      onClick={onClick}
-      className={cn(
-        'flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-sm font-semibold transition-colors',
-        on ? 'border-transparent bg-gl-fg text-gl-ink' : 'border-gl-hairline bg-gl-surface text-gl-fg hover:bg-gl-raised'
-      )}
-    >
-      {children}
-    </button>
-  )
-}
 
 function StickyAction({ children }: { children: React.ReactNode }) {
   return (
@@ -102,7 +86,7 @@ export function ReportForm({ userName }: { userName: string }) {
 
   if (sent) {
     return (
-      <div className="flex flex-col items-center gap-3 rounded-[20px] border border-gl-hairline bg-gl-surface px-6 py-10 text-center">
+      <div className="flex flex-col items-center gap-3 rounded-[20px] gl-card bg-gl-surface px-6 py-10 text-center">
         <CheckCircle2 className="size-12 text-gl-green" />
         <h2 className="text-xl font-bold text-gl-fg">{sent === 'report' ? 'Report sent' : 'Grievance raised'}</h2>
         <p className="text-[15px] text-gl-muted">
@@ -120,7 +104,7 @@ export function ReportForm({ userName }: { userName: string }) {
   if (step === 2) {
     return (
       <div className="flex flex-col gap-4">
-        <p className="rounded-[14px] border border-gl-hairline bg-gl-surface p-3.5 text-sm text-gl-muted">
+        <p className="rounded-[14px] gl-card bg-gl-surface p-3.5 text-sm text-gl-muted">
           This is a formal grievance in your name ({userName}). A few more questions so it can be handled properly.
         </p>
         <Field label="How does it relate to your work?">
@@ -160,25 +144,22 @@ export function ReportForm({ userName }: { userName: string }) {
     <div className="flex flex-col gap-5">
       <div className="flex flex-col gap-2">
         <span className="text-sm font-semibold text-gl-fg">What&apos;s it about?</span>
-        <div className="flex flex-wrap gap-2">
-          {TOPICS.map(t => (
-            <Chip key={t} on={topic === t} onClick={() => setTopic(t)}>
-              {t}
-            </Chip>
-          ))}
-        </div>
+        <ChoiceGroup label="What's it about?" options={TOPICS.map(t => ({ value: t, label: t }))} value={topic} onChange={setTopic} />
       </div>
 
       <div className="flex flex-col gap-2">
         <span className="text-sm font-semibold text-gl-fg">Where?</span>
-        <div className="flex flex-wrap gap-2">
-          {PLACES.map(p => (
-            <Chip key={p.key} on={place === p.key} onClick={() => setPlace(p.key)}>
-              {p.sticker && <img src={p.sticker} alt="" width={16} height={16} className="size-4 max-w-none" />}
-              {p.label}
-            </Chip>
-          ))}
-        </div>
+        <ChoiceGroup
+          label="Where?"
+          options={PLACES.map(p => ({
+            value: p.key,
+            label: p.label,
+            icon: p.sticker ? <img src={p.sticker} alt="" width={16} height={16} className="size-4 max-w-none" /> : undefined,
+          }))}
+          value={place}
+          onChange={setPlace}
+          onClear={() => setPlace(null)}
+        />
       </div>
 
       <Field label="What happened?">

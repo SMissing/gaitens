@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { Lock } from 'lucide-react'
 import { requireAdmin } from '@/lib/auth'
+import { logAccess } from '@/lib/v2/access-log'
 import { createServerClient } from '@/lib/db'
 import { cn } from '@/lib/utils'
 import type { AnonymousReport, Grievance } from '@/types/database'
@@ -15,7 +16,8 @@ function splitReport(note: string) {
 }
 
 export default async function ReportsPage({ searchParams }: { searchParams: { tab?: string } }) {
-  await requireAdmin()
+  const user = await requireAdmin()
+  await logAccess(user, { resource: 'reports', venue: null })
   const supabase = createServerClient()
   const tab = searchParams.tab === 'grievances' ? 'grievances' : 'reports'
 
@@ -96,7 +98,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: { ta
             ))}
           </nav>
         </SubPageHeader>
-        <div className="px-4 pb-10 lg:px-8">
+        <div className="stagger-in px-4 pb-10 lg:px-8">
           <ReportsInbox key={tab} items={tab === 'reports' ? reportItems : grievanceItems} />
         </div>
       </div>

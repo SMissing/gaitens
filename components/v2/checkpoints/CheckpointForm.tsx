@@ -3,10 +3,10 @@
 /* eslint-disable @next/next/no-img-element -- venue stickers from Figma */
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { cn } from '@/lib/utils'
 import { Field, TextInput, ToggleRow } from '@/components/v2/ui/form'
 import { VENUES } from '@/components/v2/calendar/EventArt'
 import type { Checkpoint } from '@/lib/v2/checkpoints'
+import { ChoiceGroup } from '@/components/v2/ui/Choice'
 
 const INTERVALS = [
   { minutes: 15, label: '15 min' },
@@ -58,42 +58,26 @@ export function CheckpointForm({ checkpoint, onSaved }: { checkpoint?: Checkpoin
       </Field>
       <div className="flex flex-col gap-2">
         <span className="text-sm font-semibold text-gl-fg">Where</span>
-        <div className="flex flex-wrap gap-2">
-          {VENUES.map(v => (
-            <button
-              key={v.key}
-              type="button"
-              aria-pressed={venue === v.name}
-              onClick={() => setVenue(venue === v.name ? '' : v.name)}
-              className={cn(
-                'flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-sm font-semibold',
-                venue === v.name ? 'border-transparent bg-gl-fg text-gl-ink' : 'border-gl-hairline bg-gl-surface text-gl-fg'
-              )}
-            >
-              <img src={v.sticker} alt="" width={16} height={16} className="size-4 max-w-none" />
-              {v.name}
-            </button>
-          ))}
-        </div>
+        <ChoiceGroup
+          label="Where"
+          options={VENUES.map(v => ({
+            value: v.name,
+            label: v.name,
+            icon: <img src={v.sticker} alt="" width={16} height={16} className="size-4 max-w-none" />,
+          }))}
+          value={venue || null}
+          onChange={setVenue}
+          onClear={() => setVenue('')}
+        />
       </div>
       <div className="flex flex-col gap-2">
         <span className="text-sm font-semibold text-gl-fg">Check every</span>
-        <div className="flex flex-wrap gap-2">
-          {INTERVALS.map(i => (
-            <button
-              key={i.minutes}
-              type="button"
-              aria-pressed={interval === i.minutes}
-              onClick={() => setIntervalMinutes(i.minutes)}
-              className={cn(
-                'rounded-full border px-3.5 py-2 text-sm font-semibold',
-                interval === i.minutes ? 'border-transparent bg-gl-fg text-gl-ink' : 'border-gl-hairline bg-gl-surface text-gl-fg'
-              )}
-            >
-              {i.label}
-            </button>
-          ))}
-        </div>
+        <ChoiceGroup
+          label="Check every"
+          options={INTERVALS.map(i => ({ value: String(i.minutes), label: i.label }))}
+          value={String(interval)}
+          onChange={v => setIntervalMinutes(Number(v))}
+        />
       </div>
       <ToggleRow
         title="Only during set hours"

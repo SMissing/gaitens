@@ -32,7 +32,7 @@ export default async function MeetingsPage() {
             </Link>
           }
         />
-        <div className="flex flex-col gap-6 px-4 pb-10 lg:px-8">
+        <div className="stagger-in flex flex-col gap-6 px-4 pb-10 lg:px-8">
           <section>
             <SectionLabel className="text-gl-you">Next up</SectionLabel>
             {next ? (

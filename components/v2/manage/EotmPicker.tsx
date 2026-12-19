@@ -23,7 +23,7 @@ function Pick({ title, hint, list, value, onChange }: { title: string; hint: str
         <p className="text-xs text-gl-muted">{hint}</p>
       </div>
       {list.length === 0 ? (
-        <p className="rounded-[18px] border border-gl-hairline bg-gl-surface px-4 py-5 text-[15px] text-gl-muted">No votes yet.</p>
+        <p className="rounded-[18px] gl-card bg-gl-surface px-4 py-5 text-[15px] text-gl-muted">No votes yet.</p>
       ) : (
         list.map(t => {
           const on = value === t.id

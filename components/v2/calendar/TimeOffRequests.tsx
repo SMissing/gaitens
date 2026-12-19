@@ -73,7 +73,7 @@ function RequestDetail({ request, onDone }: { request: HolidayRequest; onDone: (
         {PILL[shown].label}
       </span>
       {request.reason && (
-        <p className="rounded-[14px] border border-gl-hairline bg-gl-surface p-3.5 text-sm text-gl-muted">{request.reason}</p>
+        <p className="rounded-[14px] gl-card bg-gl-surface p-3.5 text-sm text-gl-muted">{request.reason}</p>
       )}
       {request.rejectionReason && shown === 'declined' && (
         <p className="text-sm text-gl-muted">

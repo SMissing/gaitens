@@ -4,7 +4,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { ChevronRight, Download, Plus, Settings2, Trash2 } from 'lucide-react'
+import { AlertTriangle, ChevronRight, Download, Pencil, Plus, Settings2, Trash2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import {
   CASH_UP_VENUES,
@@ -12,12 +12,14 @@ import {
   VENUE_LABEL,
   VERDICT_LABEL,
   formatPence,
+  longDay,
   stockLineValue,
+  venueDayProgress,
   verdictFor,
   type QuickRange,
   type Venue,
 } from '@/lib/v2/cash-up'
-import type { CashUpReport as Report, CashUpWithLines } from '@/lib/v2/cash-up-data'
+import type { CashUpReport as Report, CashUpWithLines, TakingsWithName } from '@/lib/v2/cash-up-data'
 import { Sheet } from '@/components/v2/ui/Sheet'
 import { SectionLabel, Surface } from '@/components/v2/ui/primitives'
 import { TextInput } from '@/components/v2/ui/form'
@@ -86,7 +88,7 @@ function Summary({ report }: { report: Report }) {
       <div className={cn('flex flex-col items-center gap-1 rounded-[18px] border px-4 py-5 text-center', VERDICT_STYLE[t.verdict])}>
         <span className="font-display text-[40px] font-black uppercase leading-[42px]">{VERDICT_LABEL[t.verdict]}</span>
         <span className="text-sm text-gl-muted">
-          {report.cashUps.length} cash up{report.cashUps.length === 1 ? '' : 's'}
+          {report.cashUps.length} till{report.cashUps.length === 1 ? '' : 's'} counted
           {report.stock.lines.length ? ` and ${report.stock.lines.length} stock line${report.stock.lines.length === 1 ? '' : 's'}` : ''}
         </span>
       </div>
@@ -105,9 +107,9 @@ function Summary({ report }: { report: Report }) {
       <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
         {[
           ['Cash counted', t.countedPence],
-          ['Till says cash', t.tillCashPence],
+          ['Cash taken', t.cashTakenPence],
           ['Receipts', t.receiptsPence],
-          ['Card', t.tillCardPence],
+          ['Card taken', t.cardTakenPence],
           ['Other cash out', t.payoutsPence],
           ['Floats', t.floatPence],
         ].map(([label, v]) => (
@@ -117,35 +119,118 @@ function Summary({ report }: { report: Report }) {
           </div>
         ))}
       </div>
+      {t.missingTakings > 0 && (
+        <p className="flex items-start gap-2 rounded-[14px] border border-gl-amber/50 bg-gl-amber/[0.1] px-3 py-2.5 text-sm text-gl-amber">
+          <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+          {t.missingTakings} venue day{t.missingTakings === 1 ? ' has' : 's have'} no cash taken yet, so {t.missingTakings === 1 ? 'it’s' : 'they’re'} left out of the cash figure.
+        </p>
+      )}
     </Surface>
   )
 }
 
-function CashUpList({ cashUps, allVenues, onOpen }: { cashUps: CashUpWithLines[]; allVenues: boolean; onOpen: (c: CashUpWithLines) => void }) {
-  if (cashUps.length === 0) return <Surface className="px-4 py-5 text-[15px] text-gl-muted">No cash ups in this period.</Surface>
+type TakingsTarget = { venue: Venue; tradingDate: string; takings: TakingsWithName | null }
+
+/** Cash ups by day and venue: each venue's day against its Cash taken, with its tills under it */
+function DayList({ report, onOpen, onTakings }: { report: Report; onOpen: (c: CashUpWithLines) => void; onTakings: (t: TakingsTarget) => void }) {
+  if (report.days.length === 0) return <Surface className="px-4 py-5 text-[15px] text-gl-muted">No cash ups in this period.</Surface>
   return (
-    <Surface>
-      <ul className="divide-y divide-gl-hairline">
-        {cashUps.map(c => (
-          <li key={c.id}>
-            <button type="button" onClick={() => onOpen(c)} className="flex w-full items-center gap-3 px-3.5 py-3 text-left hover:bg-white/[0.03]">
+    <div className="flex flex-col gap-3">
+      {report.days.map(d => {
+        const progress = venueDayProgress(d, report.activeTills[d.venue] ?? [])
+        return (
+          <Surface key={`${d.tradingDate}|${d.venue}`}>
+            <div className="flex items-start gap-3 border-b border-gl-hairline px-3.5 py-3">
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="truncate text-[15px] font-semibold text-gl-fg">
-                  {dayLabel(c.tradingDate)} · {allVenues ? `${VENUE_LABEL[c.venue as Venue]} · ` : ''}
-                  {c.tillName}
+                  {dayLabel(d.tradingDate)} · {VENUE_LABEL[d.venue]}
                 </span>
-                <span className="truncate text-[13px] text-gl-muted">
-                  {c.createdByName} · counted {formatPence(c.countedPence)}
-                  {c.updatedAt ? ' · corrected' : ''}
+                <span className="text-[13px] text-gl-muted">
+                  {d.takings ? `Cash taken ${formatPence(d.takings.cashPence)} · card ${formatPence(d.takings.cardPence)}` : 'Cash and card taken not in yet'}
+                  {progress.tillsIn < progress.tillsTotal ? ` · ${progress.tillsIn} of ${progress.tillsTotal} tills` : ''}
                 </span>
               </span>
-              <Signed pence={c.differencePence} className="shrink-0 font-semibold tabular-nums" />
-              <ChevronRight className="size-4 shrink-0 text-gl-subtle" />
-            </button>
-          </li>
-        ))}
-      </ul>
-    </Surface>
+              {d.differencePence != null ? (
+                <Signed pence={d.differencePence} className="shrink-0 pt-0.5 font-semibold tabular-nums" />
+              ) : (
+                <span className="shrink-0 pt-0.5 text-sm font-semibold text-gl-amber">No cash taken</span>
+              )}
+              <button
+                type="button"
+                onClick={() => onTakings({ venue: d.venue, tradingDate: d.tradingDate, takings: d.takings })}
+                aria-label={`${d.takings ? 'Correct' : 'Put in'} cash and card taken, ${VENUE_LABEL[d.venue]} ${dayLabel(d.tradingDate)}`}
+                className="-mr-1 flex size-8 shrink-0 items-center justify-center rounded-full text-gl-muted hover:bg-white/[0.06] hover:text-gl-fg"
+              >
+                {d.takings ? <Pencil className="size-4" /> : <Plus className="size-4" />}
+              </button>
+            </div>
+            {d.tills.length > 0 && (
+              <ul className="divide-y divide-gl-hairline">
+                {d.tills.map(c => (
+                  <li key={c.id}>
+                    <button type="button" onClick={() => onOpen(c)} className="flex w-full items-center gap-3 px-3.5 py-2.5 text-left hover:bg-white/[0.03]">
+                      <span className="flex min-w-0 flex-1 flex-col">
+                        <span className="truncate text-[15px] text-gl-fg">{c.tillName}</span>
+                        <span className="truncate text-[13px] text-gl-muted">
+                          {c.createdByName}
+                          {c.updatedAt ? ' · corrected' : ''}
+                        </span>
+                      </span>
+                      <span className="shrink-0 tabular-nums text-gl-fg">{formatPence(c.differencePence)}</span>
+                      <ChevronRight className="size-4 shrink-0 text-gl-subtle" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Surface>
+        )
+      })}
+    </div>
+  )
+}
+
+/** A manager putting in or correcting a venue's Cash and Card taken for a day */
+function TakingsEditor({ target, onDone }: { target: TakingsTarget; onDone: () => void }) {
+  const router = useRouter()
+  const [cash, setCash] = useState<number | null>(target.takings?.cashPence ?? null)
+  const [card, setCard] = useState<number | null>(target.takings?.cardPence ?? null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  async function save() {
+    if (cash == null || card == null) return setError('Fill in both.')
+    setBusy(true)
+    setError(null)
+    const res = await fetch('/api/cash-up/takings', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ venue: target.venue, tradingDate: target.tradingDate, cashPence: cash, cardPence: card }),
+    }).catch(() => null)
+    const data = await res?.json().catch(() => null)
+    setBusy(false)
+    if (!res?.ok) return setError(data?.error ?? 'That didn’t save. Try again.')
+    router.refresh()
+    onDone()
+  }
+
+  return (
+    <div className="flex flex-col gap-3 px-1 pb-2">
+      <h2 id="cash-up-takings-title" className="text-xl font-bold tracking-[-0.02em] text-gl-fg">
+        {VENUE_LABEL[target.venue]} took
+      </h2>
+      <p className="text-[15px] text-gl-muted">
+        {longDay(target.tradingDate)}
+        {target.takings ? ` · put in by ${target.takings.createdByName}${target.takings.updatedAt ? ', corrected since' : ''}` : ''}
+      </p>
+      <MoneyField label="Cash taken" size="md" value={cash} onChange={setCash} />
+      <MoneyField label="Card taken" size="md" value={card} onChange={setCard} />
+      {target.takings && <p className="text-sm text-gl-muted">The old figures are kept on record, with your name against the change.</p>}
+      {error && <p className="text-[13px] text-gl-red">{error}</p>}
+      <button type="button" onClick={save} disabled={busy} className="rounded-[14px] bg-gl-yellow px-4 py-[15px] text-base font-semibold text-gl-ink disabled:opacity-60">
+        {busy ? 'Saving…' : 'Save'}
+      </button>
+    </div>
   )
 }
 
@@ -312,6 +397,7 @@ function Limits({ limits }: { limits: Report['limits'] }) {
 /** Manage › Cash-up reports: pick a venue and period, see what we're up or down, add stock, get the PDF */
 export function CashUpReport({ report, range, isAdmin }: { report: Report; range: QuickRange | 'custom'; isAdmin: boolean }) {
   const [open, setOpen] = useState<CashUpWithLines | null>(null)
+  const [takings, setTakings] = useState<TakingsTarget | null>(null)
   const pdfHref = `/api/cash-up/report?${new URLSearchParams({ venue: report.venue, from: report.from, to: report.to, format: 'pdf' })}`
   const period = report.from === report.to ? dayLabel(report.from) : `${dayLabel(report.from)} – ${dayLabel(report.to)}`
 
@@ -338,12 +424,15 @@ export function CashUpReport({ report, range, isAdmin }: { report: Report; range
             <SectionLabel className="text-gl-green" aside="Tills" asideHref="/manage/cash-up/tills">
               Cash ups
             </SectionLabel>
-            <CashUpList cashUps={report.cashUps} allVenues={report.venue === 'all'} onOpen={setOpen} />
+            <DayList report={report} onOpen={setOpen} onTakings={setTakings} />
           </section>
         </Column>
       </Columns>
       <Sheet open={open != null} onClose={() => setOpen(null)} labelledBy="cash-up-detail-title" header={<span />}>
         {open && <CashUpDetail key={open.id} cashUp={open} onDone={() => setOpen(null)} />}
+      </Sheet>
+      <Sheet open={takings != null} onClose={() => setTakings(null)} labelledBy="cash-up-takings-title" header={<span />}>
+        {takings && <TakingsEditor key={`${takings.venue}|${takings.tradingDate}`} target={takings} onDone={() => setTakings(null)} />}
       </Sheet>
     </>
   )

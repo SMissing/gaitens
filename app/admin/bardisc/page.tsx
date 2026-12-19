@@ -41,7 +41,7 @@ export default async function DisclaimerLogPage() {
         <SubPageHeader title="Disclaimer log" backHref="/manage" backLabel="Back to Manage" accent="rgb(var(--rgb-bassment-violet))" compact>
           <p className="-mt-3 px-5 pb-4 text-[15px] text-gl-muted lg:px-8">Who agreed to the barred list terms, and when.</p>
         </SubPageHeader>
-        <div className="flex flex-col gap-6 px-4 pb-10 lg:px-8">
+        <div className="stagger-in flex flex-col gap-6 px-4 pb-10 lg:px-8">
           <div className="grid grid-cols-2 gap-2.5">
             {[
               { v: thisMonth ?? 0, l: 'agreements this month' },

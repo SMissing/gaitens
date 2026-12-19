@@ -40,7 +40,7 @@ export function CoursePath({ course, startIndex }: { course: LearnCourse; startI
     <section className="flex flex-col items-center gap-5 py-4">
       <Link
         href={`/training/course/${course.slug}`}
-        className="flex w-full items-center gap-3 rounded-2xl border border-gl-hairline bg-gl-surface px-4 py-3 hover:bg-gl-raised"
+        className="flex w-full items-center gap-3 rounded-2xl gl-card bg-gl-surface px-4 py-3 hover:bg-gl-raised"
       >
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="truncate font-display text-lg font-black uppercase text-gl-fg">{course.name}</span>

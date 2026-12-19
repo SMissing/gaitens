@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic'
 /**
  * One cash up. Managers and admins.
  *   GET   → { cashUp } with its till, who did it and its lines
- *   PATCH { floatPence, counts, receipts, payouts, tillCashPence, tillCardPence } → correct it: the original is kept, replaced by
+ *   PATCH { floatPence, counts, receipts, payouts } → correct it: the original is kept, replaced by
  *         a corrected copy (totals worked out again); answers with the corrected one, which has a new id
  */
 
@@ -41,7 +41,7 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
     if ('stale' in result || 'conflict' in result) {
       return NextResponse.json({ error: 'This cash up has already been changed. Close it and open it again.' }, { status: 409 })
     }
-    if ('error' in result) return NextResponse.json({ error: result.error }, { status: 400 })
+    if (!('id' in result)) return NextResponse.json({ error: 'error' in result ? result.error : 'That didn’t save. Try again.' }, { status: 400 })
     return NextResponse.json({ cashUp: await getCashUp(result.id) })
   } catch (error) {
     if (error instanceof z.ZodError) return NextResponse.json({ error: error.errors[0]?.message ?? 'Invalid input' }, { status: 400 })

@@ -4,10 +4,10 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Plus, Trash2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { DENOMINATIONS, VENUE_LABEL, countedPence, differencePence, formatPence, longDay, parseCount, type Counts, type Venue } from '@/lib/v2/cash-up'
+import { DENOMINATIONS, VENUE_LABEL, countedPence, formatPence, longDay, parseCount, tillCashPence, type Counts, type Venue } from '@/lib/v2/cash-up'
 import type { CashUpWithLines } from '@/lib/v2/cash-up-data'
 import { TextInput } from '@/components/v2/ui/form'
-import { MoneyField, Signed } from './parts'
+import { MoneyField } from './parts'
 
 function Row({ label, value, strong }: { label: string; value: React.ReactNode; strong?: boolean }) {
   return (
@@ -38,17 +38,15 @@ export function CashUpDetail({ cashUp, onDone }: { cashUp: CashUpWithLines; onDo
         {longDay(cashUp.tradingDate)} · counted by {cashUp.createdByName}
         {cashUp.updatedAt ? ' · corrected since' : ''}
       </p>
-      <p className="mt-3 font-display text-[36px] font-black leading-10">
-        <Signed pence={cashUp.differencePence} />
-      </p>
+      <p className="mt-3 text-sm font-semibold uppercase tracking-[0.08em] text-gl-subtle">Cash from this till</p>
+      <p className="font-display text-[36px] font-black leading-10 tabular-nums text-gl-fg">{formatPence(cashUp.differencePence)}</p>
 
       <p className={kicker}>The sum</p>
       <Row label="Cash counted" value={formatPence(cashUp.countedPence)} />
       <Row label="+ Receipts" value={formatPence(cashUp.receiptsPence)} />
       <Row label="+ Other cash out" value={formatPence(cashUp.payoutsPence)} />
       <Row label="− Float" value={formatPence(cashUp.floatPence)} />
-      <Row label="− Till says cash" value={formatPence(cashUp.tillCashPence)} />
-      <Row label="Card" value={formatPence(cashUp.tillCardPence)} />
+      <Row label="Cash from this till" value={formatPence(cashUp.differencePence)} strong />
 
       <p className={kicker}>Coins & notes</p>
       {counts.length === 0 ? <p className="py-1 text-[15px] text-gl-muted">None counted.</p> : counts.map(d => <Row key={d.key} label={`${cashUp.denominations[d.key]} × ${d.label}`} value={formatPence((cashUp.denominations[d.key] ?? 0) * d.pence)} />)}
@@ -108,8 +106,6 @@ function CorrectForm({ cashUp, onCancel, onSaved }: { cashUp: CashUpWithLines; o
   const badCounts = DENOMINATIONS.filter(d => parseCount(countText[d.key] ?? '') == null)
   const counts: Counts = Object.fromEntries(DENOMINATIONS.map(d => [d.key, parseCount(countText[d.key] ?? '') ?? 0]))
   const [floatPence, setFloat] = useState<number | null>(cashUp.floatPence)
-  const [tillCash, setTillCash] = useState<number | null>(cashUp.tillCashPence)
-  const [tillCard, setTillCard] = useState<number | null>(cashUp.tillCardPence)
   const toEdit = (kind: 'receipt' | 'payout') => cashUp.lines.filter(l => l.kind === kind).map(l => ({ amountPence: l.amountPence, note: l.note ?? '' }))
   const [receipts, setReceipts] = useState<EditLine[]>(toEdit('receipt'))
   const [payouts, setPayouts] = useState<EditLine[]>(toEdit('payout'))
@@ -117,13 +113,11 @@ function CorrectForm({ cashUp, onCancel, onSaved }: { cashUp: CashUpWithLines; o
   const [error, setError] = useState<string | null>(null)
 
   const linesOk = [...receipts, ...payouts].every(l => l.amountPence != null) && payouts.every(l => l.note.trim())
-  const diff =
-    floatPence != null && tillCash != null && linesOk
-      ? differencePence({ floatPence, counts, receipts: receipts.map(l => l.amountPence!), payouts: payouts.map(l => l.amountPence!), tillCashPence: tillCash })
-      : null
+  const tillCash =
+    floatPence != null && linesOk ? tillCashPence({ floatPence, counts, receipts: receipts.map(l => l.amountPence!), payouts: payouts.map(l => l.amountPence!) }) : null
 
   async function save() {
-    if (floatPence == null || tillCash == null || tillCard == null) return setError('Fill in the float and both till totals.')
+    if (floatPence == null) return setError('Fill in the float.')
     if (badCounts.length) return setError(`Whole numbers only for ${badCounts.map(d => d.label).join(', ')}.`)
     if (!linesOk) return setError('Every line needs an amount, and every cash out needs a reason.')
     setBusy(true)
@@ -136,8 +130,6 @@ function CorrectForm({ cashUp, onCancel, onSaved }: { cashUp: CashUpWithLines; o
         counts,
         receipts: receipts.map(l => ({ amountPence: l.amountPence, note: l.note.trim() || null })),
         payouts: payouts.map(l => ({ amountPence: l.amountPence, note: l.note.trim() })),
-        tillCashPence: tillCash,
-        tillCardPence: tillCard,
       }),
     }).catch(() => null)
     const data = await res?.json().catch(() => null)
@@ -154,11 +146,7 @@ function CorrectForm({ cashUp, onCancel, onSaved }: { cashUp: CashUpWithLines; o
       </h2>
       <p className="text-sm text-gl-muted">Your name and the time are recorded against the change.</p>
 
-      <div className="grid grid-cols-2 gap-3">
-        <MoneyField label="Float" size="md" value={floatPence} onChange={setFloat} />
-        <MoneyField label="Till says cash" size="md" value={tillCash} onChange={setTillCash} />
-        <MoneyField label="Till says card" size="md" value={tillCard} onChange={setTillCard} />
-      </div>
+      <MoneyField label="Float" size="md" value={floatPence} onChange={setFloat} />
 
       <p className={kicker}>Coins & notes · {formatPence(countedPence(counts))}</p>
       <div className="grid grid-cols-3 gap-2">
@@ -183,7 +171,7 @@ function CorrectForm({ cashUp, onCancel, onSaved }: { cashUp: CashUpWithLines; o
       <LinesEditor title="Other cash out" lines={payouts} onChange={setPayouts} noteRequired />
 
       <p className="pt-2 text-[15px] text-gl-muted">
-        New result: {diff == null ? '—' : <Signed pence={diff} className="font-semibold" />}
+        Cash from this till: {tillCash == null ? '—' : <span className="font-semibold text-gl-fg">{formatPence(tillCash)}</span>}
       </p>
       {error && <p className="text-[13px] text-gl-red">{error}</p>}
       <div className="flex gap-2.5">

@@ -32,7 +32,7 @@ export default function LoginForm({ fromQuery }: LoginFormProps) {
       const response = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userId }),
+        body: JSON.stringify({ userId, staffCode }),
       })
 
       if (!response.ok) {

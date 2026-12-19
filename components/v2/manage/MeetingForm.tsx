@@ -3,10 +3,10 @@
 import { useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Plus, Search, Trash2, X } from 'lucide-react'
-import { cn } from '@/lib/utils'
 import { Avatar } from '@/components/v2/ui/primitives'
 import { Field, TextInput } from '@/components/v2/ui/form'
 import type { TeamMeeting } from '@/lib/v2/meetings-data'
+import { ChoiceGroup } from '@/components/v2/ui/Choice'
 
 const LENGTHS = [15, 30, 45, 60, 90]
 
@@ -86,19 +86,12 @@ export function MeetingForm({ meeting, people }: { meeting?: TeamMeeting; people
       </div>
       <div className="flex flex-col gap-2">
         <span className="text-sm font-semibold text-gl-fg">How long</span>
-        <div className="flex flex-wrap gap-2">
-          {LENGTHS.map(l => (
-            <button
-              key={l}
-              type="button"
-              aria-pressed={length === l}
-              onClick={() => setLength(l)}
-              className={cn('rounded-full border px-3.5 py-2 text-sm font-semibold', length === l ? 'border-transparent bg-gl-fg text-gl-ink' : 'border-gl-hairline bg-gl-surface text-gl-fg')}
-            >
-              {l < 60 ? `${l} min` : l === 60 ? '1 hour' : '1.5 hours'}
-            </button>
-          ))}
-        </div>
+        <ChoiceGroup
+          label="How long"
+          options={LENGTHS.map(l => ({ value: String(l), label: l < 60 ? `${l} min` : l === 60 ? '1 hour' : '1.5 hours' }))}
+          value={String(length)}
+          onChange={v => setLength(Number(v) as (typeof LENGTHS)[number])}
+        />
       </div>
       <Field label="Where">
         <TextInput value={location} onChange={e => setLocation(e.target.value)} maxLength={200} placeholder="e.g. Garrison upstairs" />

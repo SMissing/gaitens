@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils'
 import { Sheet } from '@/components/v2/ui/Sheet'
 import { Field, TextArea, TextInput, ToggleRow } from '@/components/v2/ui/form'
 import { daysBetween, fromKey, toKey, todayKey } from '@/lib/v2/time-off'
+import { ChoiceGroup } from '@/components/v2/ui/Choice'
 
 type EventType = 'management_meeting' | 'pubwatch' | 'disciplinary' | 'custom'
 type Kind = EventType | 'team_meeting'
@@ -239,23 +240,12 @@ function EventSheetBody({
 
       <div className="flex flex-col gap-2">
         <span className="text-sm font-semibold text-gl-fg">Type</span>
-        <div className="flex flex-wrap gap-2">
-          {EVENT_TYPES.map(t => (
-            <button
-              key={t}
-              type="button"
-              aria-pressed={form.eventType === t}
-              onClick={() => set('eventType', t)}
-              className={cn(
-                'flex items-center gap-2 rounded-full border px-3.5 py-2 text-[13px] font-semibold transition-colors',
-                form.eventType === t ? KINDS[t].chip : 'border-gl-hairline bg-gl-surface text-gl-muted hover:text-gl-fg'
-              )}
-            >
-              <Dot kind={t} />
-              {KINDS[t].label}
-            </button>
-          ))}
-        </div>
+        <ChoiceGroup
+          label="Type"
+          options={EVENT_TYPES.map(t => ({ value: t, label: KINDS[t].label, icon: <Dot kind={t} /> }))}
+          value={form.eventType}
+          onChange={t => set('eventType', t)}
+        />
       </div>
 
       <div className="grid grid-cols-[1.4fr_1fr_1fr] gap-2">
@@ -279,22 +269,12 @@ function EventSheetBody({
 
       <div className="flex flex-col gap-2">
         <span className="text-sm font-semibold text-gl-fg">Venue</span>
-        <div className="flex flex-wrap gap-2">
-          {['', ...sites].map(s => (
-            <button
-              key={s || 'any'}
-              type="button"
-              aria-pressed={form.site === s}
-              onClick={() => set('site', s)}
-              className={cn(
-                'rounded-full border px-3.5 py-2 text-[13px] font-semibold transition-colors',
-                form.site === s ? 'border-transparent bg-gl-fg text-gl-ink' : 'border-gl-hairline bg-gl-surface text-gl-muted hover:text-gl-fg'
-              )}
-            >
-              {s || 'All venues'}
-            </button>
-          ))}
-        </div>
+        <ChoiceGroup
+          label="Venue"
+          options={['', ...sites].map(s => ({ value: s || '__all', label: s || 'All venues' }))}
+          value={form.site || '__all'}
+          onChange={v => set('site', v === '__all' ? '' : v)}
+        />
       </div>
 
       <Field label="Notes">
@@ -303,7 +283,7 @@ function EventSheetBody({
 
       <ToggleRow title="Repeats weekly" hint="For standing meetings like Pubwatch" checked={form.repeat} onChange={v => set('repeat', v)} />
       {form.repeat && (
-        <div className="flex flex-col gap-3 rounded-2xl border border-gl-hairline bg-gl-surface p-3.5">
+        <div className="flex flex-col gap-3 rounded-2xl gl-card bg-gl-surface p-3.5">
           <div className="grid grid-cols-7 gap-1.5">
             {REPEAT_DAYS.map(d => (
               <button
@@ -550,21 +530,21 @@ export function ManagementDiary({ isAdmin, meetings }: { isAdmin: boolean; meeti
         </div>
 
         {failed ? (
-          <p className="rounded-[18px] border border-gl-hairline bg-gl-surface px-4 py-5 text-[15px] text-gl-muted">
+          <p className="rounded-[18px] gl-card bg-gl-surface px-4 py-5 text-[15px] text-gl-muted">
             Couldn&apos;t load the calendar.{' '}
             <button type="button" onClick={load} className="font-semibold text-gl-fg underline">
               Try again
             </button>
           </p>
         ) : agendaDays.length === 0 ? (
-          <p className="rounded-[18px] border border-gl-hairline bg-gl-surface px-4 py-5 text-[15px] text-gl-muted">
+          <p className="rounded-[18px] gl-card bg-gl-surface px-4 py-5 text-[15px] text-gl-muted">
             {loading ? 'Loading…' : selected ? 'Nothing on this day.' : 'Nothing else in the diary this month.'}
           </p>
         ) : (
           agendaDays.map(day => (
             <div key={day} className="flex flex-col gap-2">
               {!selected && <h3 className="px-1 text-[13px] font-semibold text-gl-muted">{dayHeading(day, today)}</h3>}
-              <div className="divide-y divide-gl-hairline overflow-hidden rounded-[18px] border border-gl-hairline bg-gl-surface">
+              <div className="divide-y divide-gl-hairline overflow-hidden rounded-[18px] gl-card bg-gl-surface">
                 {byDay.get(day)!.map(entry => (
                   <EntryRow key={entry.id} entry={entry} onEdit={editHandler(entry)} />
                 ))}

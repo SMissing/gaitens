@@ -10,6 +10,7 @@ import { VENUES } from '@/components/v2/calendar/EventArt'
 import { Sheet } from '@/components/v2/ui/Sheet'
 import { Surface } from '@/components/v2/ui/primitives'
 import { Field, TextInput } from '@/components/v2/ui/form'
+import { ChoiceGroup } from '@/components/v2/ui/Choice'
 
 type Venue = JobVenue | 'All'
 type Period = 'all' | 'this-month' | 'last-month' | 'last-3-months' | 'this-year' | 'custom'
@@ -257,31 +258,23 @@ export function ReportSheet() {
           <div className="flex flex-col gap-5 px-1">
             <div className="flex flex-col gap-2">
               <span className="text-sm font-semibold text-gl-fg">Venue</span>
-              <div className="flex flex-wrap gap-2">
-                <Chip on={venue === 'All'} onClick={() => setVenue('All')}>
-                  All venues
-                </Chip>
-                {JOB_VENUES.map(v => {
-                  const src = VENUES.find(x => x.name === v)?.sticker
-                  return (
-                    <Chip key={v} on={venue === v} onClick={() => setVenue(v)}>
-                      {src && <img src={src} alt="" width={16} height={16} className="size-4 max-w-none" />}
-                      {v}
-                    </Chip>
-                  )
-                })}
-              </div>
+              <ChoiceGroup
+                label="Venue"
+                options={[
+                  { value: 'All' as Venue, label: 'All venues' },
+                  ...JOB_VENUES.map(v => {
+                    const src = VENUES.find(x => x.name === v)?.sticker
+                    return { value: v as Venue, label: v, icon: src ? <img src={src} alt="" width={16} height={16} className="size-4 max-w-none" /> : undefined }
+                  }),
+                ]}
+                value={venue}
+                onChange={setVenue}
+              />
             </div>
 
             <div className="flex flex-col gap-2">
               <span className="text-sm font-semibold text-gl-fg">Time frame</span>
-              <div className="flex flex-wrap gap-2">
-                {PERIODS.map(p => (
-                  <Chip key={p.key} on={period === p.key} onClick={() => setPeriod(p.key)}>
-                    {p.label}
-                  </Chip>
-                ))}
-              </div>
+              <ChoiceGroup label="Time frame" options={PERIODS.map(p => ({ value: p.key, label: p.label }))} value={period} onChange={setPeriod} />
             </div>
 
             {period === 'custom' && (

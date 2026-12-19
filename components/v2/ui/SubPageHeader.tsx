@@ -18,6 +18,7 @@ export function SubPageHeader({
   compact = false,
   subtitle,
   titleAside,
+  titleClassName,
   children,
 }: {
   title: string
@@ -34,6 +35,8 @@ export function SubPageHeader({
   subtitle?: string
   /** Sits beside the title, e.g. venue stickers or streak chips */
   titleAside?: ReactNode
+  /** Overrides the title size classes, e.g. Figma's 46px compliance titles */
+  titleClassName?: string
   /** Rendered under the title (tabs, filters) */
   children?: ReactNode
 }) {
@@ -63,7 +66,9 @@ export function SubPageHeader({
           <h1
             className={cn(
               'title-shadow min-w-0 font-display font-black uppercase tracking-[-0.01em] text-gl-fg',
-              compact
+              titleClassName
+                ? titleClassName
+                : compact
                 ? 'text-[32px] leading-9 lg:text-5xl lg:leading-[52px]'
                 : subtitle
                   ? 'text-[58px] leading-[55px] lg:title-shadow-lg lg:text-[80px] lg:leading-[76px]'

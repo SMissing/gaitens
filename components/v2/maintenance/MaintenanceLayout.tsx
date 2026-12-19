@@ -47,7 +47,7 @@ export function MaintenanceLayout({
             {below}
           </div>
         </SubPageHeader>
-        <div className="px-4 pb-10 lg:px-8">{children}</div>
+        <div className="stagger-in px-4 pb-10 lg:px-8">{children}</div>
       </div>
     </div>
   )

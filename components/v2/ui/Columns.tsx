@@ -20,5 +20,5 @@ export function Columns({ className, children }: { className?: string; children:
 
 /** One column: its sections stacked with the phone spacing. */
 export function Column({ className, children }: { className?: string; children: ReactNode }) {
-  return <div className={cn('flex min-w-0 flex-col gap-6', className)}>{children}</div>
+  return <div className={cn('stagger-in flex min-w-0 flex-col gap-6', className)}>{children}</div>
 }

@@ -18,7 +18,7 @@ export default async function MaintenanceJobsPage() {
             The jobs maintenance tick off every week. They show on Maintenance › Today and reset each Monday.
           </p>
         </SubPageHeader>
-        <div className="px-4 pb-10 lg:px-8">
+        <div className="stagger-in px-4 pb-10 lg:px-8">
           <WeeklyJobsEditor jobs={jobs} />
         </div>
       </div>

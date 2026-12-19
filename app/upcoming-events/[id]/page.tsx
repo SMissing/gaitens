@@ -85,7 +85,7 @@ export default async function EventPage({ params }: { params: { id: string } }) 
       )}
 
       {event.rsvpEnabled && !past && (
-        <div className="px-4 pb-10 lg:px-8">
+        <div className="stagger-in px-4 pb-10 lg:px-8">
           <RsvpButtons eventId={event.id} current={event.myRsvp} />
         </div>
       )}

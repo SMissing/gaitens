@@ -51,7 +51,7 @@ export default async function BusinessesPage() {
         <SubPageHeader title="Business info" backHref="/you" backLabel="Back to You" accent="rgb(var(--rgb-garrison-pink))">
           <p className="-mt-3 px-5 pb-4 text-[15px] text-gl-muted lg:px-8">Addresses, hours and who does what, for every venue.</p>
         </SubPageHeader>
-        <div className="flex flex-col gap-6 px-4 pb-10 lg:px-8">
+        <div className="stagger-in flex flex-col gap-6 px-4 pb-10 lg:px-8">
           <section>
             <SectionLabel className="text-gl-you">Venues</SectionLabel>
             <Surface>

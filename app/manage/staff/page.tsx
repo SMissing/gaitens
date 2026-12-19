@@ -34,7 +34,7 @@ export default async function StaffPage() {
         >
           <p className="-mt-3 px-5 pb-4 text-[15px] text-gl-muted lg:px-8">{active} people across all venues.</p>
         </SubPageHeader>
-        <div className="px-4 pb-10 lg:px-8">
+        <div className="stagger-in px-4 pb-10 lg:px-8">
           <StaffDirectory staff={staff} />
         </div>
       </div>

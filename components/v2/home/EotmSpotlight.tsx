@@ -28,7 +28,7 @@ export function EotmSpotlight({ spotlight }: { spotlight: Spotlight }) {
     <Link
       href="/employee-of-the-month"
       aria-labelledby="eotm-title"
-      className="relative block overflow-hidden rounded-[18px] border border-gl-hairline bg-gl-surface px-4 py-3.5 transition-colors hover:bg-white/[0.03]"
+      className="relative block overflow-hidden rounded-[18px] gl-card bg-gl-surface px-4 py-3.5 transition-colors hover:bg-white/[0.03]"
     >
       {CONFETTI.map((p, i) => (
         <span

@@ -3,7 +3,8 @@
 import { useState } from 'react'
 import { Bell, Check } from 'lucide-react'
 
-export function NudgeButton({ userId, courseId }: { userId: string; courseId: string }) {
+/** Leave out courseId to remind them about all their unfinished required training. */
+export function NudgeButton({ userId, courseId, outstanding }: { userId: string; courseId?: string; outstanding?: number }) {
   const [state, setState] = useState<'idle' | 'busy' | 'sent' | 'error'>('idle')
 
   async function nudge() {
@@ -11,7 +12,7 @@ export function NudgeButton({ userId, courseId }: { userId: string; courseId: st
     const res = await fetch('/api/training/nudge', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ userId, courseId }),
+      body: JSON.stringify({ userId, courseId, outstanding }),
     }).catch(() => null)
     setState(res?.ok ? 'sent' : 'error')
   }

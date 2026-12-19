@@ -449,7 +449,7 @@ export function TimeOffCalendar({ role, initialMode = 'book' }: { role: string; 
       <div className="flex flex-col gap-3 lg:sticky lg:top-6 lg:col-start-2 lg:row-start-1">
         {weekend && <WeekendHero days={weekend} />}
         {isDesktop && (
-          <div className="rounded-[22px] border border-gl-hairline bg-gl-surface p-4">
+          <div className="rounded-[22px] gl-card bg-gl-surface p-4">
             {mode === 'manage' ? (
               openDay ? (
                 <>

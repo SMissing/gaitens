@@ -35,7 +35,7 @@ export default async function TrainingContentPage() {
             </Link>
           }
         />
-        <div className="flex flex-col gap-6 px-4 pb-10 lg:px-8">
+        <div className="stagger-in flex flex-col gap-6 px-4 pb-10 lg:px-8">
           {Array.from(groups.entries())
             .sort(([a], [b]) => a.localeCompare(b))
             .map(([name, list]) => (

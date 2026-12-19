@@ -4,11 +4,11 @@
 import { useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Image as ImageIcon, Trash2 } from 'lucide-react'
-import { cn } from '@/lib/utils'
 import { venueFromText } from '@/lib/v2/venues'
 import type { UpcomingEvent } from '@/types/database'
 import { Field, TextArea, TextInput, ToggleRow } from '@/components/v2/ui/form'
 import { EventPoster, VENUES, posterWord } from './EventArt'
+import { ChoiceGroup } from '@/components/v2/ui/Choice'
 
 type Editable = Pick<
   UpcomingEvent,
@@ -153,26 +153,16 @@ export function EventEditor({ event }: { event?: Editable }) {
 
       <div className="flex flex-col gap-2">
         <span className="text-sm font-semibold text-gl-fg">Where</span>
-        <div className="flex flex-wrap gap-2">
-          {VENUES.map(v => {
-            const on = venue === v.key
-            return (
-              <button
-                key={v.key}
-                type="button"
-                onClick={() => setLocation(v.name)}
-                aria-pressed={on}
-                className={cn(
-                  'flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-sm font-semibold transition-colors',
-                  on ? 'border-transparent bg-gl-fg text-gl-ink' : 'border-gl-hairline bg-gl-surface text-gl-fg hover:bg-gl-raised'
-                )}
-              >
-                <img src={v.sticker} alt="" width={16} height={16} className="size-4 max-w-none" />
-                {v.name}
-              </button>
-            )
-          })}
-        </div>
+        <ChoiceGroup
+          label="Where"
+          options={VENUES.map(v => ({
+            value: v.key,
+            label: v.name,
+            icon: <img src={v.sticker} alt="" width={16} height={16} className="size-4 max-w-none" />,
+          }))}
+          value={venue}
+          onChange={key => setLocation(VENUES.find(v => v.key === key)?.name ?? '')}
+        />
         <TextInput
           value={location}
           onChange={e => setLocation(e.target.value)}

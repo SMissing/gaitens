@@ -80,7 +80,7 @@ export function ToggleRow({
   onChange: (next: boolean) => void
 }) {
   return (
-    <div className="flex items-center gap-3 rounded-2xl border border-gl-hairline bg-gl-surface p-3.5">
+    <div className="flex items-center gap-3 rounded-2xl gl-card bg-gl-surface p-3.5">
       <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
         <span className="text-[15px] font-semibold text-gl-fg">{title}</span>
         {hint && <span className="text-xs text-gl-muted">{hint}</span>}

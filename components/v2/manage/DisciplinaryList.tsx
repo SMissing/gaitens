@@ -52,7 +52,7 @@ function AddSheet({ open, onClose, people }: { open: boolean; onClose: () => voi
   return (
     <Sheet open={open} onClose={onClose} title="Record a disciplinary" className="gap-3">
       {chosen ? (
-        <button type="button" onClick={() => setWho(null)} className="mx-1 flex items-center gap-3 rounded-2xl border border-gl-hairline bg-gl-surface p-3 text-left">
+        <button type="button" onClick={() => setWho(null)} className="mx-1 flex items-center gap-3 rounded-2xl gl-card bg-gl-surface p-3 text-left">
           <Avatar name={chosen.name} className="size-9 text-xs" />
           <span className="flex-1 text-[15px] font-semibold text-gl-fg">{chosen.name}</span>
           <span className="text-xs text-gl-muted">Change</span>

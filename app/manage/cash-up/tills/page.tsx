@@ -20,7 +20,7 @@ export default async function TillsPage() {
             The tills at each venue. Staff pick one at the start of every cash up. Retire a till rather than lose its history.
           </p>
         </SubPageHeader>
-        <div className="px-4 pb-10 lg:px-8">
+        <div className="stagger-in px-4 pb-10 lg:px-8">
           <TillsEditor tills={tills} />
         </div>
       </div>

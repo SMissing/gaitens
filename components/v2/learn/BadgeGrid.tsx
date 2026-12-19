@@ -130,7 +130,7 @@ export function BadgeGrid({ badges, narrow = false }: { badges: BadgeView[]; /**
               type="button"
               onClick={() => setOpenId(b.achievement.id)}
               className={cn(
-                'flex flex-col items-center gap-2.5 rounded-[18px] border border-gl-hairline bg-gl-surface px-2 py-4 transition-colors hover:border-white/15',
+                'flex flex-col items-center gap-2.5 rounded-[18px] gl-card bg-gl-surface px-2 py-4 transition-colors hover:border-white/15',
                 !earned && 'opacity-50'
               )}
             >

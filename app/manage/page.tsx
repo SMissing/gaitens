@@ -7,6 +7,8 @@ import {
   CalendarDays,
   ChevronRight,
   ClipboardList,
+  History,
+  KeyRound,
   Coins,
   GraduationCap,
   ListChecks,
@@ -21,7 +23,7 @@ import {
   Wrench,
 } from 'lucide-react'
 import { requireManager } from '@/lib/auth'
-import { createServerClient } from '@/lib/db'
+import { createAdminClient, createServerClient } from '@/lib/db'
 import { ROLE_LABEL } from '@/lib/v2/format'
 import { getFixRequests } from '@/lib/v2/fixes-data'
 import { HeaderAtmosphere } from '@/components/v2/ui/HeaderAtmosphere'
@@ -33,6 +35,7 @@ import { canApproveTimeOff } from '@/lib/v2/time-off-approver'
 import { FEATURES } from '@/lib/v2/features'
 import { ApprovalsList, ApprovalsTabs } from '@/components/v2/manage/ApprovalsPanel'
 import { StaffDirectory, type StaffRow } from '@/components/v2/manage/StaffDirectory'
+import { PopNumber } from '@/components/v2/ui/PopNumber'
 
 interface Item {
   href: string
@@ -56,7 +59,7 @@ function Section({ title, className, items, isAdmin }: { title: string; classNam
               <Link href={i.href} className="flex items-center gap-3 px-3.5 py-3 hover:bg-white/[0.03]">
                 <IconTile className={i.tone}>{i.icon}</IconTile>
                 <span className="min-w-0 flex-1 truncate text-base font-semibold text-gl-fg">{i.label}</span>
-                {i.value != null && i.value !== 0 && <span className="shrink-0 text-sm text-gl-muted">{i.value}</span>}
+                {i.value != null && i.value !== 0 && <PopNumber value={i.value} className="shrink-0 text-sm text-gl-muted" />}
                 <ChevronRight className="size-4 shrink-0 text-gl-subtle" />
               </Link>
             </li>
@@ -89,6 +92,9 @@ export default async function ManagePage({ searchParams }: { searchParams: { tab
       supabase.from('users').select('id, name, role, site, active, isMaintenance').order('name'),
       canApproveTimeOff(user),
     ])
+  const openRequests = isAdmin
+    ? (await createAdminClient().from('data_requests').select('id', { count: 'exact', head: true }).neq('status', 'done')).count ?? 0
+    : 0
   const approvalsTab = searchParams.tab === 'badges' ? 'badges' : 'time-off'
   const waiting = (pendingTimeOff ?? 0) + (pendingBadges ?? 0)
 
@@ -117,7 +123,7 @@ export default async function ManagePage({ searchParams }: { searchParams: { tab
           <Column>
             <Surface className="flex flex-col gap-3.5 rounded-[22px] p-[18px]">
               <p className="flex items-end gap-3">
-                <span className="font-display text-[48px] font-black leading-[46px] text-gl-fg">{waiting}</span>
+                <span className="font-display text-[48px] font-black leading-[46px] text-gl-fg"><PopNumber value={waiting} /></span>
                 <span className="pb-1 text-base text-gl-muted">waiting for you</span>
               </p>
               {waiting > 0 && (
@@ -192,6 +198,7 @@ export default async function ManagePage({ searchParams }: { searchParams: { tab
                 { href: '/cash-up', label: 'Cash up', icon: <Coins />, tone: 'bg-gl-green/[0.16] text-gl-green' },
                 { href: '/manage/cash-up', label: 'Cash-up reports', icon: <Receipt />, tone: 'bg-gl-amber/[0.16] text-gl-amber' },
                 { href: '/manage/barred', label: 'Barred list', icon: <Ban />, tone: 'bg-gl-red/[0.16] text-gl-red', value: barred },
+                { href: '/manage/refusals', label: 'Refusals', icon: <Ban />, tone: 'bg-gl-you/[0.16] text-gl-you' },
                 {
                   href: '/maintenance/requests',
                   label: 'Maintenance',
@@ -205,6 +212,7 @@ export default async function ManagePage({ searchParams }: { searchParams: { tab
                   : []),
                 { href: '/manage/maintenance-jobs', label: 'Weekly jobs', icon: <ListChecks />, tone: 'bg-gl-green/[0.16] text-gl-green' },
                 { href: '/manage/maintenance-log', label: 'Maintenance log', icon: <ClipboardList />, tone: 'bg-gl-raised text-gl-muted' },
+                { href: '/manage/maintenance-history', label: 'Job history', icon: <History />, tone: 'bg-gl-raised text-gl-muted' },
                 {
                   href: '/manage/maintenance-rota',
                   label: 'Maintenance rota',
@@ -255,6 +263,14 @@ export default async function ManagePage({ searchParams }: { searchParams: { tab
               className="text-gl-amber"
               isAdmin={isAdmin}
               items={[
+                {
+                  href: '/manage/admin',
+                  label: 'Admin',
+                  icon: <KeyRound />,
+                  tone: 'bg-gl-yellow/[0.16] text-gl-yellow',
+                  value: openRequests ? `${openRequests} requests` : null,
+                  adminOnly: true,
+                },
                 {
                   href: '/manage/reports',
                   label: 'Reports and grievances',

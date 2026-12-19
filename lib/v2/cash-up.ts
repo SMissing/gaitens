@@ -1,7 +1,9 @@
 /**
  * Cash up: the sums and rules, with no database or framework imports (tested by cash-up.test.ts).
- * All money is whole pence. The till balances when
- *   counted + receipts + other cash out − float = the till's Cash total.
+ * All money is whole pence. The tills don't report cash and card apart, so a venue's Cash taken
+ * and Card taken are put in once per trading day. Each till gives its cash:
+ *   counted + receipts + other cash out − float
+ * and a venue and day balances when its tills' cash adds up to its Cash taken.
  */
 
 import type { Venue } from './venues'
@@ -78,19 +80,18 @@ export function bagValueToCount(denom: DenomKey, valuePence: number): number | n
   return valuePence >= 0 && valuePence % each === 0 ? valuePence / each : null
 }
 
-export interface CashUpInput {
+export interface TillCashInput {
   floatPence: number
   counts: Counts
   receipts: number[]
   payouts: number[]
-  tillCashPence: number
 }
 
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0)
 
-/** + means up (more cash accounted for than the till says), − means down */
-export function differencePence(i: CashUpInput): number {
-  return countedPence(i.counts) + sum(i.receipts) + sum(i.payouts) - i.floatPence - i.tillCashPence
+/** The cash one till took: counted + receipts + other cash out − float (can be negative if the float came up short) */
+export function tillCashPence(i: TillCashInput): number {
+  return countedPence(i.counts) + sum(i.receipts) + sum(i.payouts) - i.floatPence
 }
 
 export type Verdict = 'ok' | 'off' | 'problem'
@@ -158,14 +159,71 @@ export function stockLineValue(line: { quantity: number; unitPricePence: number 
   return Math.sign(v) * Math.round(Math.abs(v))
 }
 
-interface CashUpFigures {
+/** A saved till's figures; differencePence is the cash that till took (counted + receipts + cash out − float) */
+export interface TillFigures {
+  venue: string
+  tradingDate: string
+  tillId: string
   countedPence: number
   receiptsPence: number
   payoutsPence: number
   floatPence: number
-  tillCashPence: number
-  tillCardPence: number
   differencePence: number
+}
+
+export interface Takings {
+  venue: string
+  tradingDate: string
+  cashPence: number
+  cardPence: number
+}
+
+export interface VenueDay<T extends TillFigures = TillFigures, K extends Takings = Takings> {
+  venue: Venue
+  tradingDate: string
+  tills: T[]
+  takings: K | null
+  /** Every till's cash added up */
+  tillsCashPence: number
+  /** Tills' cash − Cash taken: + up, − down; null until Cash taken is in */
+  differencePence: number | null
+}
+
+/** Cash ups and takings grouped by trading date, then venue (a venue and day with takings but no tills yet is kept) */
+export function venueDays<T extends TillFigures, K extends Takings>(cashUps: T[], takings: K[]): VenueDay<T, K>[] {
+  const days = new Map<string, VenueDay<T, K>>()
+  const day = (venue: string, tradingDate: string) => {
+    const key = `${tradingDate}|${venue}`
+    let d = days.get(key)
+    if (!d) {
+      d = { venue: venue as Venue, tradingDate, tills: [], takings: null, tillsCashPence: 0, differencePence: null }
+      days.set(key, d)
+    }
+    return d
+  }
+  for (const c of cashUps) {
+    const d = day(c.venue, c.tradingDate)
+    d.tills.push(c)
+    d.tillsCashPence += c.differencePence
+  }
+  for (const t of takings) day(t.venue, t.tradingDate).takings = t
+  for (const d of days.values()) d.differencePence = d.takings ? d.tillsCashPence - d.takings.cashPence : null
+  return [...days.values()].sort((a, b) => a.tradingDate.localeCompare(b.tradingDate) || CASH_UP_VENUES.indexOf(a.venue) - CASH_UP_VENUES.indexOf(b.venue))
+}
+
+export interface VenueDayStatus {
+  tillsIn: number
+  tillsTotal: number
+  /** Up (+) or down (−) once every till is in and Cash taken is known */
+  differencePence: number | null
+}
+
+/** How far through a venue's tills a day is, and its result once every till is in */
+export function venueDayProgress(day: Pick<VenueDay, 'tills' | 'differencePence'>, activeTillIds: string[]): VenueDayStatus {
+  const done = new Set(day.tills.map(t => t.tillId))
+  const tillsIn = activeTillIds.filter(id => done.has(id)).length
+  const complete = activeTillIds.length > 0 && tillsIn === activeTillIds.length
+  return { tillsIn, tillsTotal: activeTillIds.length, differencePence: complete ? day.differencePence : null }
 }
 
 export interface ReportTotals {
@@ -173,22 +231,21 @@ export interface ReportTotals {
   receiptsPence: number
   payoutsPence: number
   floatPence: number
-  tillCashPence: number
-  tillCardPence: number
+  cashTakenPence: number
+  cardTakenPence: number
   cashDifferencePence: number
+  /** Venue days with tills counted but no Cash taken yet (left out of the cash difference) */
+  missingTakings: number
   stockDifferencePence: number
   overallPence: number
   verdict: Verdict
 }
 
 /** A period's totals: cash and stock up/down apart and together, and what we make of it */
-export function reportTotals(
-  cashUps: CashUpFigures[],
-  stockLines: { quantity: number; unitPricePence: number }[],
-  limits = DEFAULT_LIMITS
-): ReportTotals {
-  const add = (k: keyof CashUpFigures) => cashUps.reduce((s, c) => s + c[k], 0)
-  const cashDifferencePence = add('differencePence')
+export function reportTotals(days: VenueDay[], stockLines: { quantity: number; unitPricePence: number }[], limits = DEFAULT_LIMITS): ReportTotals {
+  const tills = days.flatMap(d => d.tills)
+  const add = (k: 'countedPence' | 'receiptsPence' | 'payoutsPence' | 'floatPence') => tills.reduce((s, c) => s + c[k], 0)
+  const cashDifferencePence = days.reduce((s, d) => s + (d.differencePence ?? 0), 0)
   const stockDifferencePence = stockLines.reduce((s, l) => s + stockLineValue(l), 0)
   const overallPence = cashDifferencePence + stockDifferencePence
   return {
@@ -196,9 +253,10 @@ export function reportTotals(
     receiptsPence: add('receiptsPence'),
     payoutsPence: add('payoutsPence'),
     floatPence: add('floatPence'),
-    tillCashPence: add('tillCashPence'),
-    tillCardPence: add('tillCardPence'),
+    cashTakenPence: days.reduce((s, d) => s + (d.takings?.cashPence ?? 0), 0),
+    cardTakenPence: days.reduce((s, d) => s + (d.takings?.cardPence ?? 0), 0),
     cashDifferencePence,
+    missingTakings: days.filter(d => !d.takings && d.tills.length > 0).length,
     stockDifferencePence,
     overallPence,
     verdict: verdictFor(overallPence, limits),

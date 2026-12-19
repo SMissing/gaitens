@@ -17,6 +17,7 @@ import { getTeamMeetings, type TeamMeeting } from '@/lib/v2/meetings-data'
 import { meetingWhen } from '@/components/v2/manage/MeetingDateTile'
 import { getEotmSpotlight } from '@/lib/v2/eotm-data'
 import { EotmSpotlight } from './EotmSpotlight'
+import { PopNumber } from '@/components/v2/ui/PopNumber'
 
 function votingCloses(now: Date) {
   const last = new Date(now.getFullYear(), now.getMonth() + 1, 0)
@@ -107,7 +108,7 @@ export async function HomeScreen({ user }: { user: User }) {
       <div className="relative">
         <HomeHeader unread={data.unreadCount > 0} />
         <div className="grid gap-[22px] px-4 pb-8 lg:grid-cols-[repeat(3,minmax(0,390px))] lg:items-start lg:gap-0 lg:px-[15px] [&>*]:lg:px-4">
-          <div className="flex flex-col gap-[22px]">
+          <div className="stagger-in flex flex-col gap-[22px]">
             {maintenance && (
               <ShiftCard
                 compact
@@ -119,7 +120,7 @@ export async function HomeScreen({ user }: { user: User }) {
                       { v: String(maintenance[1].openCount), l: 'open requests' },
                     ].map(s => (
                       <span key={s.l} className="flex flex-col">
-                        <span className="font-display text-xl font-black text-gl-fg">{s.v}</span>
+                        <span className="font-display text-xl font-black text-gl-fg"><PopNumber value={s.v} /></span>
                         <span className="text-xs text-gl-muted">{s.l}</span>
                       </span>
                     ))}
@@ -133,7 +134,7 @@ export async function HomeScreen({ user }: { user: User }) {
           <div className="order-last lg:order-none">
             <LatestNews notices={data.notices} />
           </div>
-          <div className="flex min-w-0 flex-col gap-[22px]">
+          <div className="stagger-in flex min-w-0 flex-col gap-[22px]">
             <ComingUp events={data.events} />
             {data.shoutouts.length > 0 && (
               <section>

@@ -4,6 +4,7 @@ import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import type { User, UserRole } from '@/types/database'
 import { SESSION_COOKIE_NAME, ROLE_COOKIE_NAME } from './session-constants'
+import { createSessionToken, readSessionToken } from './session-token'
 
 // Session duration: 8 hours
 const SESSION_DURATION = 8 * 60 * 60 * 1000
@@ -104,7 +105,7 @@ export async function createSession(userId: string, role: UserRole): Promise<voi
   const expiresAt = new Date(Date.now() + SESSION_DURATION)
 
   // Store session in cookie
-  cookieStore.set(SESSION_COOKIE_NAME, userId, {
+  cookieStore.set(SESSION_COOKIE_NAME, createSessionToken(userId, expiresAt), {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'lax',
@@ -150,7 +151,7 @@ const loadActiveUser = cache(async (userId: string): Promise<User | null> => {
  */
 export async function getCurrentUser(): Promise<User | null> {
   const cookieStore = cookies()
-  const userId = cookieStore.get(SESSION_COOKIE_NAME)?.value
+  const userId = readSessionToken(cookieStore.get(SESSION_COOKIE_NAME)?.value)
 
   if (!userId) {
     return null

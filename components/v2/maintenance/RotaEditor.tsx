@@ -54,7 +54,7 @@ function AddJob({ open, onClose, day, people }: { open: boolean; onClose: () => 
     <Sheet open={open} onClose={onClose} title="Add a job" className="gap-3">
       <div className="mx-1 flex flex-col gap-1.5">
         {who ? (
-          <button type="button" onClick={() => setWho(null)} className="flex items-center gap-3 rounded-2xl border border-gl-hairline bg-gl-surface p-3 text-left">
+          <button type="button" onClick={() => setWho(null)} className="flex items-center gap-3 rounded-2xl gl-card bg-gl-surface p-3 text-left">
             <Avatar name={who.name} className="size-8 text-[10px]" />
             <span className="flex-1 text-[15px] font-semibold text-gl-fg">{who.name}</span>
             <span className="text-xs text-gl-muted">Change</span>

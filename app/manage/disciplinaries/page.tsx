@@ -1,5 +1,6 @@
 import { Lock } from 'lucide-react'
 import { requireAdmin } from '@/lib/auth'
+import { logAccess } from '@/lib/v2/access-log'
 import { createAdminClient } from '@/lib/db'
 import { HeaderAtmosphere } from '@/components/v2/ui/HeaderAtmosphere'
 import { SubPageHeader } from '@/components/v2/ui/SubPageHeader'
@@ -7,7 +8,8 @@ import { DisciplinaryList, type DisciplinaryRow } from '@/components/v2/manage/D
 
 /** Figma: Manage · Disciplinaries (74:1168). Admins only, as the API requires. */
 export default async function DisciplinariesPage() {
-  await requireAdmin()
+  const user = await requireAdmin()
+  await logAccess(user, { resource: 'disciplinaries', venue: null })
   const supabase = createAdminClient()
   const [{ data: records }, { data: users }] = await Promise.all([
     supabase.from('disciplinaries').select('id, userId, createdBy, reason, createdAt').order('createdAt', { ascending: false }),
@@ -40,7 +42,7 @@ export default async function DisciplinariesPage() {
             </span>
           }
         />
-        <div className="px-4 pb-10 lg:px-8">
+        <div className="stagger-in px-4 pb-10 lg:px-8">
           <DisciplinaryList rows={rows} people={(users ?? []).filter(u => u.active).map(u => ({ id: u.id, name: u.name, site: u.site }))} />
         </div>
       </div>

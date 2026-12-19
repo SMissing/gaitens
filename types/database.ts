@@ -42,9 +42,26 @@ export interface CashUp {
   countedPence: number
   receiptsPence: number
   payoutsPence: number
+  /** Always 0 since scripts/88: Cash and Card taken are per venue and day (cash_up_takings) */
   tillCashPence: number
   tillCardPence: number
+  /** The cash this till took: counted + receipts + other cash out − float */
   differencePence: number
+  createdBy: string
+  createdAt: string
+  replacedAt: string | null
+  replacedBy: string | null
+  updatedBy: string | null
+  updatedAt: string | null
+}
+
+/** A venue's Cash taken and Card taken for a trading day (scripts/88) */
+export interface CashUpTakings {
+  id: string
+  venue: string
+  tradingDate: string
+  cashPence: number
+  cardPence: number
   createdBy: string
   createdAt: string
   replacedAt: string | null

@@ -3,7 +3,7 @@ import type { NextRequest } from 'next/server'
 import { SESSION_COOKIE_NAME, ROLE_COOKIE_NAME } from '@/lib/session-constants'
 
 // Maintenance accounts are bare-bones: their dashboard plus the fix requests (V2).
-const MAINTENANCE_ALLOWED_PREFIXES = ['/dashboard', '/maintenance', '/fix', '/rota']
+const MAINTENANCE_ALLOWED_PREFIXES = ['/dashboard', '/maintenance', '/fix', '/rota', '/log']
 
 // Legacy pages that have a V2 screen. Sending people on keeps them out of the old dock when
 // they arrive from a bookmark, a notification or an old link. The legacy meetings table is
