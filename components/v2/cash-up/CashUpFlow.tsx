@@ -225,7 +225,8 @@ export function CashUpFlow({
     scroller.current?.scrollTo({ top: 0 })
   }, [draft.step])
 
-  const counted = countedPence(draft.counts)
+  // The float is counted along with the takings, so it's taken off everything shown
+  const counted = countedPence(draft.counts) - (draft.floatPence ?? 0)
   const coinBlocked = useCallback((b: boolean) => setBlocked(b ? 'Fix the bag value first' : null), [])
 
   function canGoOn(): string | null {
@@ -404,7 +405,7 @@ export function CashUpFlow({
             <div className="flex flex-col gap-3 pt-6">
               <StepTitle kicker="Welcome back" title="Carry on?">
                 You were part way through cashing up {tills.find(t => t.id === resume.tillId)?.name ?? 'a till'}
-                {resume.tradingDate ? ` for ${longDay(resume.tradingDate)}` : ''}. Counted so far: {formatPence(countedPence(resume.counts))}.
+                {resume.tradingDate ? ` for ${longDay(resume.tradingDate)}` : ''}. Cash so far, float off: {formatPence(countedPence(resume.counts) - (resume.floatPence ?? 0))}.
               </StepTitle>
               <button
                 type="button"
@@ -534,8 +535,8 @@ export function CashUpFlow({
             {error && <p className="text-center text-[13px] font-semibold text-gl-red">{error}</p>}
             <div className="flex items-center gap-3">
               <div className="flex min-w-0 flex-col">
-                <span className="text-xs font-semibold uppercase tracking-[0.08em] text-gl-subtle">Counted so far</span>
-                <span key={counted} className="cu-bump font-display text-[26px] font-black tabular-nums leading-8 text-gl-fg">
+                <span className="text-xs font-semibold uppercase tracking-[0.08em] text-gl-subtle">Cash so far · float off</span>
+                <span key={counted} className={cn('cu-bump font-display text-[26px] font-black tabular-nums leading-8', counted < 0 ? 'text-gl-muted' : 'text-gl-fg')}>
                   {formatPence(counted)}
                 </span>
               </div>

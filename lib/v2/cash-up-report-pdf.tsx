@@ -101,7 +101,7 @@ function ReportPdf({ report, issued, by }: { report: CashUpReport; issued: strin
     ['Tills counted', String(cashUps.length)],
     ['Cash taken', money(totals.cashTakenPence)],
     ['Card taken', money(totals.cardTakenPence)],
-    ['Cash counted', money(totals.countedPence)],
+    ['Cash from tills', money(totals.tillsCashPence)],
   ]
 
   return (
@@ -190,7 +190,7 @@ function ReportPdf({ report, issued, by }: { report: CashUpReport; issued: strin
                 <Text style={[s.td, cuCol(0), s.bold]}>Total</Text>
                 <Text style={[s.td, cuCol(1)]} />
                 <Text style={[s.td, cuCol(2)]} />
-                <Text style={[s.td, cuCol(3), s.num, s.bold]}>{money(days.reduce((t, d) => t + d.tillsCashPence, 0))}</Text>
+                <Text style={[s.td, cuCol(3), s.num, s.bold]}>{money(totals.tillsCashPence)}</Text>
                 <Text style={[s.td, cuCol(4), s.num, s.bold]}>{money(totals.cashTakenPence)}</Text>
                 <Text style={[s.td, cuCol(5), s.num, s.bold]}>{money(totals.cardTakenPence)}</Text>
                 <Text style={[s.td, cuCol(6), s.num, s.bold]}>{money(totals.cashDifferencePence, true)}</Text>

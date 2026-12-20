@@ -227,6 +227,9 @@ export function venueDayProgress(day: Pick<VenueDay, 'tills' | 'differencePence'
 }
 
 export interface ReportTotals {
+  /** Every till's cash with its float taken off: what's compared with Cash taken */
+  tillsCashPence: number
+  /** Everything counted in the drawers, floats included */
   countedPence: number
   receiptsPence: number
   payoutsPence: number
@@ -249,6 +252,7 @@ export function reportTotals(days: VenueDay[], stockLines: { quantity: number; u
   const stockDifferencePence = stockLines.reduce((s, l) => s + stockLineValue(l), 0)
   const overallPence = cashDifferencePence + stockDifferencePence
   return {
+    tillsCashPence: days.reduce((s, d) => s + d.tillsCashPence, 0),
     countedPence: add('countedPence'),
     receiptsPence: add('receiptsPence'),
     payoutsPence: add('payoutsPence'),

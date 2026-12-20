@@ -106,12 +106,12 @@ function Summary({ report }: { report: Report }) {
       </div>
       <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
         {[
-          ['Cash counted', t.countedPence],
+          ['Cash from tills', t.tillsCashPence],
           ['Cash taken', t.cashTakenPence],
-          ['Receipts', t.receiptsPence],
           ['Card taken', t.cardTakenPence],
-          ['Other cash out', t.payoutsPence],
           ['Floats', t.floatPence],
+          ['Receipts', t.receiptsPence],
+          ['Other cash out', t.payoutsPence],
         ].map(([label, v]) => (
           <div key={label as string} className="flex justify-between gap-2">
             <span className="text-gl-muted">{label as string}</span>

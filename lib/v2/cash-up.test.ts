@@ -126,6 +126,7 @@ test('reportTotals: cash and stock shown apart and together', () => {
   assert.equal(t.overallPence, -1600)
   assert.equal(t.verdict, 'off')
   assert.equal(t.countedPence, 30000)
+  assert.equal(t.tillsCashPence, 9301)
   assert.equal(t.cashTakenPence, 10000)
   assert.equal(t.cardTakenPence, 60000)
   assert.equal(t.missingTakings, 1)
